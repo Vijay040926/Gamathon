@@ -1,0 +1,52 @@
+.cover{position:relative;min-height:100svh;display:flex;align-items:center;overflow:hidden;isolation:isolate;background:#060c17}
+.cover .horizon{position:absolute;z-index:-3;inset:0;width:100%;height:100%;stroke-width:1}
+.cover:before,.cover:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
+.cover:before{background:linear-gradient(90deg,#050a14f5 0%,#061323de 27%,#06101c4d 62%,transparent),linear-gradient(0deg,#060b17,transparent 24%)}
+.cover:after{background-image:repeating-linear-gradient(108deg,transparent 0 37px,#b2ecff25 38px,transparent 39px 95px);background-size:240px 480px;mask-image:linear-gradient(90deg,transparent 25%,#fff);opacity:.43}
+.sunrise .horizon{filter:sepia(.47) saturate(1.22) brightness(1.35)}
+.sunrise:after{display:none}
+.coverCopy{width:min(86%,690px);margin:100px 0 72px 9vw}
+.coverTop{position:absolute;top:5vh;left:5vw;right:5vw;display:flex;justify-content:space-between;font:700 12px var(--mono);letter-spacing:2px;color:#b0d6e7}
+.coverTop span,.instruments,.silicon,.connectivity{display:flex;align-items:center;gap:10px}
+.coverTop svg{color:var(--cyan);width:27px;height:27px}
+.coverTop span+span{color:#8ce5be}
+.stamp{font:700 clamp(12px,1.2vw,17px) var(--mono);letter-spacing:3px;color:#8cefff;border-left:3px solid var(--cyan);padding-left:14px;margin-bottom:22px}
+.cover h1{font-size:clamp(68px,10vw,152px);line-height:.87;letter-spacing:-.052em;text-shadow:0 6px 30px #031524}
+.sunrise h1{font-size:clamp(44px,7vw,102px)}
+.coverCopy p{font-size:clamp(18px,1.6vw,24px);line-height:1.45;max-width:430px;margin:26px 0 32px;color:#d1e2ee}
+.coverCopy button{background:var(--cyan);border:none;box-shadow:0 0 40px #00e5ff2e;color:#041825;letter-spacing:2px;font-weight:800;font-size:15px;padding:0 25px;height:55px;gap:35px}
+.coverCopy button:hover:not(:disabled){background:#beffff}
+.coverCopy small{display:block;margin-top:16px;font:12px var(--mono)}
+.mission header{padding-inline:2vw;gap:10px}
+.instruments{flex-wrap:wrap;justify-content:center}
+.silicon{min-height:48px;height:auto;background:#0b2232;border-color:#21485c;text-align:left;padding:7px 12px;color:#8deeff;font:600 12px var(--mono)}
+.silicon small{display:block;color:#c1d6df;margin-top:4px}
+.lost{color:#ffc46b}
+.connectivity,.sound{font:600 11px var(--mono);color:#92efbf;gap:5px}
+.sound{color:#b9d7eb}
+.connectivity svg,.sound svg{width:15px;height:15px}
+.results>div{margin:12px 0}
+.results strong{display:block;font:700 21px var(--mono);margin-top:4px;color:white}
+.results strong span{color:var(--cyan)}
+.results>small{display:block;line-height:1.4}
+.results blockquote{font-size:14px;line-height:1.45;margin:14px 0 0;padding:0 0 0 12px;border-left:2px solid #ffbc67;color:#ffe1b8}
+.cityBoard{overflow:hidden}
+.comparing{display:block}
+.comparing .desk{margin-top:12px;grid-template-columns:1fr 1fr 1fr;align-items:start}
+.twins{display:grid;grid-template-columns:1fr 1fr;background:#243647;gap:1px}
+.half{min-width:0;background:#060e17}
+.sideTitle{display:flex;align-items:center;justify-content:space-between;padding:12px 4%;background:#211624;color:#ff738d;gap:5px;flex-wrap:wrap;font:600 14px var(--mono)}
+.sideTitle b{text-transform:uppercase;letter-spacing:1px}
+.half+.half .sideTitle{background:#0a261f;color:#63edab}
+.duel .cityBoard{height:auto;min-height:0;aspect-ratio:1.21}
+.duel .controls input{width:auto;flex:1;min-width:0}
+.duel .mapHead{gap:18px;flex-wrap:wrap}
+.duel .mapHead h2{margin-right:auto}
+.placed{animation:drop-in .45s ease-out}
+@keyframes drop-in{0%{transform:translateY(-26px) scale(.82)}50%{transform:translateY(2px) scale(1.09)}75%{transform:translateY(-6px)}100%{transform:none}}
+@media(max-width:1130px){.instruments{width:100%}.mission header{justify-content:space-around}}
+@media(max-width:800px){.comparing .desk{grid-template-columns:1fr}.sideTitle{font-size:11px}.instruments{gap:7px}.silicon,.silicon small{font-size:11px}.coverTop{font-size:10px;letter-spacing:1px}.coverCopy{margin-left:6vw}.cover:before{background:linear-gradient(90deg,#070d1bee,#070d1b66)}}
+@media(prefers-reduced-motion:reduce){.mission *,.mission *:before,.mission *:after{animation:none!important;transition:none!important}}
+
+@media(min-width:801px){.mission header{position:sticky;top:0;z-index:8}}
+@media(max-width:540px){.silicon{width:100%}.silicon small{font-size:10px;letter-spacing:0}.duel .mapHead{gap:6px}.twins .sideTitle span{font-size:10px}}

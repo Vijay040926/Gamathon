@@ -1,0 +1,31 @@
+.outcomeReplay{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(ellipse,#102d43,#040914 78%);color:#edf8ff}
+.routeHeading,.reviewFoot{padding:15px 4vw;background:#081420f2;border-block:1px solid #204357}
+.routeHeading,.traceLegend,.reviewActions,.missedInfo{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.routeHeading{justify-content:space-between}
+.routeHeading h2{margin:5px 0;font:700 clamp(17px,2vw,29px) system-ui;letter-spacing:-.03em;text-transform:none}
+.routeHeading small,.routeHeading span,.reviewFoot{font:13px var(--mono);color:#aac6d9}
+.traceLegend b{padding:9px 12px;font:800 14px var(--mono);border-radius:5px;color:#ff8194;background:#351824}
+.traceLegend b:before{content:'';display:inline-block;width:32px;border-top:3px dashed;vertical-align:middle;margin-right:7px}
+.traceLegend b+b{color:#7effc1;background:#07352a}
+.traceLegend b+b:before{border-top-style:solid}
+.comparisonStreet{position:relative;min-height:0}
+.comparisonStreet .map{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none}
+.skipTrace{position:absolute;bottom:12px;right:16px}
+.reviewFoot{text-align:center;color:#e3f6ff}
+.reviewActions,.missedInfo{justify-content:center}
+.reviewActions{margin-top:10px}
+.reviewActions button{height:40px}
+.reviewActions button:disabled{cursor:default}
+.reviewActions button[aria-pressed=true]{color:#ffda8f;border-color:#ffbc57}
+.reviewActions .continueRun{background:#51efff;color:#02151d}
+.missedInfo span{color:#ffcc82;max-width:70%}
+.coverCopy button.savedAudit{margin-top:10px;font-size:12px;height:36px;background:#102739;color:#adf7ff;border:1px solid #318096;letter-spacing:1px}
+.coverCopy button.savedAudit:hover:not(:disabled){background:#21425c}
+@media(max-width:680px){
+ .routeHeading,.reviewFoot{padding:8px 10px;font-size:11px}
+ .routeHeading h2{font-size:16px}
+ .routeHeading small,.routeHeading span,.traceLegend b{font-size:11px}
+ .traceLegend b{padding:4px}
+ .reviewActions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ .reviewActions button{padding:0 4px;font-size:11px}
+}

@@ -1,0 +1,52 @@
+/* Keep the current action visible while the optional tools scroll below it. */
+.mission .field .console{display:flex;flex-direction:column;justify-content:flex-start;gap:10px}
+.mission .field .console>.objective,.mission .field .console>.objectiveBody{zoom:1}
+.objective{flex:none;background:linear-gradient(110deg,#123849,#102435);border:1px solid #266477;border-left:4px solid var(--cyan);border-radius:7px;padding:12px 14px;color:#effbff;font:700 15px/1.36 system-ui}
+.objective strong{display:block;font:800 11px var(--mono);letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
+[data-phase=RECON] .objective{border-color:#925821;border-left-color:#ffb355;background:linear-gradient(110deg,#382715,#211e20)}
+[data-phase=RECON] .objective strong,.mission .districts span:last-child{color:#ffb355}
+.objectiveBody{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#426479 transparent}
+.stepTitle{color:#e7f5ff;font:700 15px/1.3 system-ui;margin:5px 0}
+.stepTitle small{color:#ffcc81;font:11px var(--mono);float:right;margin-top:4px}
+.mission .console .pinTray{padding:6px 8px;border-radius:6px;gap:7px;margin-bottom:11px}
+.console .pinTray strong{font-size:11px;letter-spacing:.4px}
+.console .pinTray small{font:12px/1.25 system-ui;color:#c2d2e3}
+.console .auditPin.carried,.pinLayer .auditPin.carried{opacity:.35}
+.dragBeacon{position:fixed;transform:translate(-50%,-85%);pointer-events:none;z-index:999;background:#551926;border:2px solid #ff5366;color:white;padding:6px;border-radius:50%}
+.dragBeacon.goodDrop{background:#064834;border-color:#82ffce;box-shadow:0 0 17px #00ff9880}
+.mission .console .chipBank button{border-radius:6px;white-space:normal}
+.mission .chipBank small{font:12px/1.15 system-ui}
+.mission .console .primary.rerun{margin:12px 0 6px;height:44px;box-shadow:0 0 18px #00e5ff42,inset 0 0 12px #ceffff60;font-size:15px}
+.expandTools{width:100%;border-color:transparent;background:transparent;color:#afc6d9;font-size:13px;min-height:33px}
+.expandTools[aria-expanded=true]{color:#8bf5ff;background:#142c40}
+.extraTools{border:1px solid #27465a;border-radius:6px;padding:7px;color:#c1d8e7;font:13px/1.35 system-ui}
+.extraTools .toolsIC button{height:auto;min-height:34px}
+.routeGuide span{display:block;margin:18px 0;font:bold 13px var(--mono);color:#ff7789}
+.routeGuide span:before{content:'';display:inline-block;width:36px;border-top:2px dashed currentColor;vertical-align:middle;margin-right:10px}
+.routeGuide span+span{color:#53ffac}
+.routeGuide span+span:before{border-top-style:solid}
+@media(min-width:1024px){
+ .mission .field.comparing .duel{grid-column:1}
+ .mission .field.comparing{grid-template-columns:minmax(0,1fr) clamp(288px,24vw,360px)}
+ .mission .field.comparing .half{min-width:0}
+ @container controls (height < 505px){
+  .mission .objective{padding:7px 10px;font-size:14px;line-height:1.3}
+  .mission .objective strong{margin-bottom:3px;font-size:10px}
+  .mission .stepTitle{font-size:14px;margin:2px 0}
+  .mission .console .pinTray{padding:4px 7px;margin-bottom:5px}
+  .mission .console .pinTray small{font-size:11px;margin-top:2px}
+  .mission .console .chipBank small{font-size:11px}
+  .mission .console .primary.rerun{height:36px;margin:7px 0 1px}
+ }
+}
+@media(max-width:1023px){
+ .mission .comparing .desk{display:flex;flex-direction:column}
+ .mission .comparing .desk>*{width:100%}
+}
+@media(max-width:800px){
+ .mission .field,.mission .field.comparing{display:flex;flex-direction:column}
+ .mission .field .desk,.mission .field .console{display:contents}
+ .mission .objective{order:-1;width:100%;font-size:14px;padding:8px 12px;position:sticky;top:0;z-index:5}
+ .objectiveBody,.mission .field .meera,.mission .field .receiver{width:100%}
+ .objectiveBody{background:#0c1624;padding:12px;border-radius:8px;overflow:visible}
+}

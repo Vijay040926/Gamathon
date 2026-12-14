@@ -1,0 +1,168 @@
+main.storm,main.launchLive,.stormReview,.stormScrim{
+ position:fixed;inset:0;width:100%;height:100dvh;display:block;margin:0;padding:0;overflow:hidden;
+ background:radial-gradient(ellipse at center,#102e45,#030812 75%);isolation:isolate
+}
+.storm{font-family:var(--mono);user-select:none;-webkit-user-select:none}
+.world,.world .map{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+.world{isolation:isolate}
+.storm:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#020816aa,transparent 20%,transparent 76%,#020816ed)}
+.stormTop,.stormBottom,.stormTools,.tally,.lockingLive{position:absolute;z-index:2;width:auto}
+.stormTop{inset:16px 2% auto;display:grid;grid-template-columns:1fr minmax(390px,44%) 1fr;gap:14px;align-items:start;pointer-events:none}
+.watchFace,.zones,.liveTelemetry,.hand,.subtitles,.tally,.resultPanel{
+ border:1px solid #95c5e238;background:linear-gradient(135deg,#0b1c2cf7,#070e1bf2);border-radius:12px;
+ box-shadow:0 10px 32px #0007,inset 0 1px #e3ffff08
+}
+.watchFace,.liveTelemetry{padding:11px 16px;justify-self:start;font-size:13px}
+.watchFace{border-left:3px solid #ffbc62}
+.watchFace div{font:800 clamp(26px,2.5vw,42px)/1.1 var(--mono);letter-spacing:-1.6px}
+.watchFace b{font-size:16px;color:#ffc276;letter-spacing:0}
+.storm small,.resultPanel small,.launchLive small{font:600 11px var(--mono);color:#a4bbd1;letter-spacing:.06em}
+.liveTelemetry{justify-self:end;text-align:right;line-height:1.5;font-size:12px;color:#c4e0ef;animation:planPulse .8s ease-out}
+.liveTelemetry b{color:#7affc9;display:block}
+.liveTelemetry small{display:block}
+.liveTelemetry strong{color:#a4e8ff}
+@keyframes planPulse{from{border-color:#52ffc2;box-shadow:0 0 36px #31ffad8c}}
+.zones{display:grid;grid-template-columns:1fr 1fr;gap:9px 20px;padding:12px 18px 9px}
+.zones small{text-align:center;grid-column:1/-1}
+.liveZone{--ink:#ffc267;color:var(--ink);font:bold 13px var(--mono)}
+.liveZone:nth-child(2){--ink:#4bebff}
+.liveZone>div:first-child{display:flex;justify-content:space-between;align-items:baseline}
+.liveZone strong{font-size:21px}
+.rail{position:relative;background:#203449;border-radius:3px;height:14px;margin-top:6px}
+.rail i{display:block;height:100%;background:var(--ink,#65fac7);box-shadow:0 0 14px color-mix(in srgb,var(--ink,#65fac7) 34%,transparent);border-radius:inherit;transition:width .5s}
+.rail b{position:absolute;top:-3px;bottom:-3px;width:2px;background:white;box-shadow:0 0 4px #05111a}
+.liveZone[data-low=true]{--ink:#ff5970}
+.liveZone[data-low=true] .rail{animation:danger 1.45s ease-in-out infinite alternate}
+@keyframes danger{to{background:#792535;box-shadow:0 0 11px #ff224544}}
+.stormTools{top:132px;right:2%;display:flex;gap:6px}
+.tally{top:124px;left:2%;padding:9px 12px;color:#afeaff;font-size:12px}
+.tally span{color:#ff8296;margin-right:12px}
+.tally b{color:#ffcf70}
+.stormBottom{inset:auto 0 max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;flex-direction:column;gap:10px;pointer-events:none}
+.stormBottom button,.hand,.subtitles button{pointer-events:auto}
+.subtitles{display:flex;gap:10px;align-items:center;padding:7px 14px;max-width:94%;font:600 14px/1.35 system-ui;border-radius:8px}
+.subtitles b,.subtitles svg{color:#ffe09b}
+.subtitles button{height:25px}
+.hand{display:flex;align-items:stretch;gap:9px;padding:10px;max-width:98%;font-size:11px}
+.hand button{touch-action:none}
+.hand .pinTray{background:none;border:0;padding:0;gap:5px}
+.budget,.beaconHand,.liveSlots{display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center}
+.budget{min-width:85px}
+.budget b{color:#6affcd;font-size:21px}
+.budget .rail{margin:0;height:8px}
+.beaconHand{padding:0 8px;border-inline:1px solid #284256}
+.beaconHand small{color:#ffc675}
+.teach{outline:2px solid #ffc668;border-radius:7px;box-shadow:0 0 22px #ffb55d79}
+.policies{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.policies button,.lensHold,.lockLive{flex-direction:column;gap:6px;height:auto;padding:9px;font:700 12px var(--mono)}
+.policies button{align-items:stretch;text-align:left;background:linear-gradient(155deg,#1b3851,#0e1929);border-top:2px solid #76cefa;min-width:clamp(99px,9vw,143px)}
+.policies button span{display:flex;align-items:center;justify-content:space-between;color:#95ddff}
+.hand small{letter-spacing:0;font-size:10px}
+.policies button[aria-pressed=true],.lensHold[aria-pressed=true]{background:#123b35;border-color:#5bffbd}
+.liveSlots button{border:1px dashed #6e99b6;font:700 11px var(--mono);max-width:110px;padding:3px}
+.chipDrag{position:fixed;pointer-events:none;z-index:6;padding:14px;border-radius:7px;transform:translate(-50%,-90%);background:#82f4ff;color:#041625;font-weight:800}
+.hand .lockLive,.resultPanel button:last-child{color:#051d29;background:#61edff}
+.lockLive small{color:#124354}
+.lockingLive{left:50%;top:35%;transform:translateX(-50%);padding:16px;background:#111d2d;border:1px solid #ff6a7c}
+.stormScrim,main.launchLive{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;z-index:6}
+.storm .stormScrim{background:#030914bb}
+.resultPanel{padding:clamp(18px,4vw,58px);max-width:min(92%,620px);max-height:92dvh;overflow:auto}
+.resultPanel h2,.launchLive h1{font:800 clamp(25px,4vw,60px)/1.08 system-ui;color:#80f5ff;letter-spacing:-.045em;margin:14px auto}
+.launchLive h1{max-width:19em}
+.resultPanel p{font:16px/1.55 system-ui;color:#c9dfeb;margin:16px 0}
+.resultPanel button{display:inline-flex;margin:5px}
+.stormReview{display:grid;place-items:center}
+.stormReview .duel{width:96%;display:flex;flex-direction:column;height:94dvh}
+.stormReview .twins{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+.stormReview .half{min-width:0;display:flex;flex-direction:column}
+.stormReview .cityBoard{flex:1;aspect-ratio:auto}
+@media(max-width:1050px){
+ .hand{gap:5px;padding:6px}.policies button{min-width:0;padding:6px;font-size:11px}
+ .liveTelemetry{font-size:10px;padding:8px}.watchFace{font-size:11px;padding:8px}
+ .stormTop{grid-template-columns:1fr 42% 1fr;gap:6px}
+ .zones{padding:8px;gap:5px}.liveZone{font-size:10px}.liveZone strong{font-size:15px}
+ .hand .socket,.hand .auditPin{width:36px;height:36px}
+ .hand small{font-size:9px}
+}
+@media(max-width:820px){
+ .stormBottom{bottom:4px;gap:5px}
+ .hand{display:grid;grid-template-columns:1fr 1fr 1fr auto auto;width:min(98%,590px);align-items:stretch}
+ .policies{grid-row:2;grid-column:1/-1}
+ .policies small{display:none}
+ .hand .policies button{gap:2px;padding:4px;font-size:10px}
+ .liveSlots,.beaconHand,.budget{gap:3px;min-width:0;padding:0}
+ .liveSlots button{height:26px;font-size:9px;width:100%}
+ .hand .lensHold,.hand .lockLive{padding:4px;font-size:10px;gap:2px}
+ .stormTop{top:4px;grid-template-columns:1fr 1fr}
+ .zones{grid-row:2;grid-column:1/-1;margin:0 44px}
+ .zones small{font-size:9px}.watchFace div{font-size:21px}
+ .liveTelemetry,.watchFace{font-size:10px;padding:5px}
+ .stormTools{top:83px;flex-direction:column;gap:3px}
+ .stormTools button{height:28px;padding:4px}
+ .tally{top:154px;font-size:10px;padding:4px}
+ .subtitles{font-size:11px;padding:4px 8px}
+ .stormReview .sideTitle{font-size:10px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .stormTop{grid-template-columns:1fr 46% 1fr;top:2px}
+ .zones{grid-area:1/2;margin:0}.liveTelemetry{grid-area:1/3}
+ .stormTools,.tally{top:76px}.stormBottom{zoom:.78}
+}
+@media(prefers-reduced-motion:reduce){
+ .storm *,.stormReview *{animation:none!important;transition:none!important}
+}
+
+.liveZone>div:first-child{gap:6px;flex-wrap:wrap}
+.storm .world .map{cursor:crosshair}
+.stormReview .sideTitle{padding:10px 14px}
+.storm .sandbox[open]{position:fixed;inset:0;z-index:9;margin:auto;max-height:90dvh;overflow:auto;box-shadow:0 0 0 150vmax #020815de}
+.storm .pinLayer .placed{animation:drop-in .42s ease-out}
+.storm .watchFace b{letter-spacing:0}
+@media(max-width:820px){.liveZone>div:first-child{gap:1px}.liveZone strong{font-size:12px}.zones .rail{height:9px}}
+
+@media(max-width:480px){
+ .stormTop{inset:4px 4px auto}
+ .zones{margin-inline:34px}
+ .watchFace small,.liveTelemetry small{font-size:9px}
+ .liveTelemetry{font-size:9px}
+ .stormTools{right:4px}
+ .hand .pinTray{gap:2px}
+ .hand .socket,.hand .auditPin{width:30px;height:30px}
+ .hand small{font-size:8px}
+ .storm .tally{top:153px}
+ .stormReview .twins{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+ .stormReview .mapKey{font-size:9px}
+}
+
+.storm .liveTelemetry{pointer-events:auto;position:relative;z-index:4;padding:7px 12px;max-width:100%;overflow-wrap:anywhere}
+.liveTelemetry summary{cursor:pointer;color:#75f2db;font-weight:bold;list-style:none}
+.storm .liveTelemetry>div{position:absolute;right:0;top:100%;padding:14px;background:#08182b;border:1px solid #225268;border-radius:10px;min-width:190px}
+
+.storm .stormTools{top:62px;align-items:flex-end;flex-direction:column}
+.stormTools button{width:auto!important;padding:6px 10px;font:700 11px var(--mono);gap:4px}
+.storm .stormTools button+button{background:#073529;color:#89ffce}
+.storm .stormTop{z-index:3}
+.storm .zones{padding:8px 12px;gap:5px 14px}
+.reached{color:#62ffac;animation:reached 1.4s}
+@keyframes reached{0%{opacity:.5}100%{opacity:1}}
+@media(max-width:700px){.storm .stormTools{top:48px;right:4px}.storm .zones{margin-right:88px;margin-left:0}}
+
+.storm .tally{pointer-events:none;font-size:clamp(11px,1.1vw,17px);background:#03111ec9;border:0;color:#6affbb}
+.storm .tally strong{font-size:1.4em}
+@media(prefers-reduced-motion:reduce){.storm *{animation-duration:.001ms!important;transition:none!important}}
+
+.cue{color:#ffd387;font-size:21px;animation:cue .72s infinite alternate}
+@keyframes cue{to{transform:translate(3px,-4px);opacity:.55}}
+.storm .hand:not(:has(.policies)){display:flex;width:auto}
+.storm .hand .beaconHand{border:0}
+.storm .hand button{touch-action:none}
+
+.storm .hand .policies small{display:block;white-space:normal}
+.storm .tally span{margin:0}
+@media(max-width:820px){
+ .storm .hand{grid-template-columns:1.3fr 1fr auto}
+ .storm .zones{margin:0 94px 0 0}
+ .storm .stormTools{top:54px}
+ .storm .liveTelemetry{font-size:10px}
+ .storm .liveZone>div:first-child{flex-wrap:wrap}
+}

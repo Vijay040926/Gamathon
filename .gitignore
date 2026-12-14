@@ -1,0 +1,16 @@
+# Python environments & cache
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Node dependencies & logs (keep frontend/dist for offline demo!)
+frontend/node_modules/
+frontend/*.log
+frontend/sweep.csv
+frontend/festival-only.csv
+
+# Local git bundle & archives
+ghostward-arcade.bundle
+*.zip
+.DS_Store

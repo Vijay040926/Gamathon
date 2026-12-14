@@ -1,0 +1,113 @@
+/* The game console and the developer tools share only the base palette. */
+.mission{min-height:100vh;background:radial-gradient(ellipse at 34% 36%,#0d2439,transparent 70%),#070b14}
+.mission header{min-height:72px;padding:12px 3vw;flex-wrap:wrap}
+.mission nav,.actions,.mapHead,.mapKey,.floorRead,.rxTitle,.meera h3,.outcome,.pinTray,.machines,.strip{display:flex;align-items:center;gap:10px}
+.mission nav{background:#060d17;border:1px solid #21374a;border-radius:8px;padding:4px;gap:3px}
+.mission nav button{background:none;border:1px solid transparent;color:#95adc1;font:600 13px var(--mono);text-transform:uppercase;min-width:78px}
+.mission nav button[aria-pressed=true]{background:#0b3241;border-color:#176378;color:#86f4ff}
+.mission nav button:disabled{cursor:default;opacity:.8}
+.mission .chip{color:#89f6ff;font:600 12px var(--mono)}
+.station{width:min(94%,1370px);margin:16px auto 0}
+.strip{background:#0e1928;border:1px solid #273a4d;border-radius:10px;padding:14px 0;margin-bottom:16px;gap:0}
+.strip>div{flex:1;border-right:1px solid #2a3e53;padding:0 clamp(12px,2.2vw,34px)}
+.strip>div:last-child{border:0}
+.strip small,.eyebrow,.rxTitle,.hardware h3,.pinTray strong,.meera h3{font:600 12px var(--mono);letter-spacing:1.5px;text-transform:uppercase}
+.strip small{display:flex;align-items:center;gap:5px}
+.strip svg{width:14px;height:14px}
+.strip strong{font:700 clamp(19px,2.1vw,32px)/1.1 var(--mono);display:block;margin-top:5px}
+.strip>div:nth-child(3){color:#ffbc67}
+.strip>div:nth-child(4){color:var(--cyan)}
+.strip .urgent{color:var(--red)}
+.field{display:grid;grid-template-columns:minmax(0,1fr) clamp(325px,28vw,396px);align-items:start;gap:18px}
+.tabletop,.console,.meera,.receiver{border:1px solid #2a3d50;border-radius:11px;background:#0c1624;min-width:0}
+.mapHead,.mapKey,.floorRead,.rxTitle{justify-content:space-between}
+.mapHead{padding:15px 18px;border-bottom:1px solid #23384c}
+.mapHead .mono,.mapKey{color:#9cb4cb;font-size:12px}
+.cityStage{position:relative}
+.cityBoard{position:relative;background:radial-gradient(ellipse at center,#172f47,#050c15 74%);isolation:isolate;height:clamp(436px,calc(100vh - 363px),800px)}
+.cityBoard .map{height:100%;width:100%;aspect-ratio:auto}
+.cityBoard canvas{touch-action:none}
+.cityBoard .districts{top:11px}
+.connecting,.locking{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;background:#060e19ce;color:var(--cyan);font:600 15px var(--mono)}
+.locking svg{animation:blink .65s infinite alternate}
+.mapKey{border-top:1px solid #25374c;padding:12px 18px;flex-wrap:wrap}
+.mapKey span{display:flex;gap:7px;align-items:center}
+.mapKey span:last-child{margin-left:auto}
+.mapKey i{border-top:2px dashed var(--red);width:23px}
+.mapKey span:nth-child(2) i{border-top:2px solid var(--green)}
+.tabletop progress{display:block;appearance:none;height:4px;width:100%;border:0;accent-color:var(--cyan)}
+.tabletop progress::-webkit-progress-bar{background:#23354a}
+.tabletop progress::-webkit-progress-value{background:var(--cyan)}
+.desk{display:grid;gap:14px;min-width:0}
+.console,.receiver,.meera{padding:clamp(16px,1.45vw,24px)}
+.eyebrow{color:var(--cyan);margin-bottom:9px}
+.console h2{font-size:clamp(22px,1.9vw,29px);text-transform:none;letter-spacing:-.6px;line-height:1.1}
+.console p,.meera p{font-size:15px;line-height:1.52;color:#bdd0e0;margin:14px 0}
+.console .goal{font-size:14px;padding-left:11px;border-left:2px solid #ffb45c;color:#eed5af}
+.console .primary,.console .secondary,.console .error{width:100%;margin-top:16px;height:45px;text-transform:uppercase;letter-spacing:1.2px}
+.console .primary{color:#031a22;background:var(--cyan);border-color:transparent;font-weight:800;box-shadow:0 0 20px #00e5ff18}
+.console .primary:hover:not(:disabled){background:#84f5ff}
+.actions{margin-top:12px}
+.actions button{flex:1}
+.outcome{margin-top:16px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
+.pass{color:var(--green)}.fail{color:var(--red)}
+.meera{position:relative;background:linear-gradient(120deg,#102539,#101d2b);border-color:#244662}
+.meera:after{position:absolute;content:'';bottom:-6px;left:30px;width:10px;height:10px;background:#102337;border:solid #244662;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.meera h3{color:#8bedff;margin:0}
+.meera h3 small{font:12px 'Segoe UI',sans-serif;letter-spacing:0;text-transform:none}
+.meera p{margin:8px 0 0;font-size:14px}
+.receiver{background:linear-gradient(#192430,#111923);box-shadow:inset 0 1px #3c515e;padding:14px}
+.rxTitle{color:#afc6d1;margin-bottom:12px}
+.signal{display:flex;gap:3px;align-items:flex-end;margin-left:auto}
+.signal i{width:4px;background:#73eabc;box-shadow:0 0 6px #6afaab4d}
+.crt{border-radius:5px;border:1px solid #2d4545;box-shadow:inset 0 2px 10px #000b;background:repeating-linear-gradient(0deg,#050e10 0 2px,#091518 2px 4px);padding:13px;font:14px/1.45 var(--mono);color:#9deec8;min-height:120px}
+.crt strong{display:flex;justify-content:space-between;text-transform:uppercase;margin-bottom:5px;font-size:12px;letter-spacing:1px}
+.crt small{color:#629883;font-size:11px}
+.crt b{display:inline-block;background:#89fbbd;width:6px;height:12px;animation:blink .6s infinite alternate}
+@keyframes blink{to{opacity:.18}}
+.machines{margin-top:16px;align-items:stretch;gap:0;justify-content:space-around;background:#09111c;border:1px solid #25384c;border-radius:7px;padding:12px 0}
+.hardware{display:grid;justify-items:center;flex:1;gap:6px;text-align:center}
+.hardware+.hardware{border-left:1px solid #273849}
+.hardware h3{font-size:11px;letter-spacing:.7px;color:#c8d9e6;margin:0}
+.dial,.lever,.auditPin{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.dial:active,.lever:active{cursor:grabbing}
+.dial svg,.dial{width:112px;height:112px}
+.dial svg,.lever>*{pointer-events:none}
+.lever{height:112px;width:90px;position:relative;display:grid;grid-template-rows:repeat(3,1fr);align-items:center;text-align:right;padding-right:8px;color:#849aaf;font:700 13px var(--mono)}
+.lever:before{content:'';position:absolute;inset:9px 48px 9px 27px;border-radius:7px;background:#03070c;box-shadow:0 0 0 2px #2b3849,inset 0 3px 4px #000}
+.lever i{position:absolute;left:9px;width:51px;height:23px;transform:translateY(-50%);background:linear-gradient(#ffe0a1,#ffad4e 48%,#bd681d 50%,#e4923c);border:1px solid #ffcd86;border-radius:5px;box-shadow:0 4px 8px #000b;transition:top .12s}
+.lever .lit,.floorRead b{color:#ffc476}
+.floorRead{padding:12px 0 0;font-size:13px;color:#b8cce0}
+.floorRead b{font:600 16px var(--mono)}
+.pinLayer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.pinAnchor{position:absolute;width:0;height:0}
+.pinAnchor:before{position:absolute;content:'';border-radius:50%;inset:-12px;border:2px solid #ffbf59;animation:pulse 1.25s ease-out infinite}
+@keyframes pulse{to{transform:scale(2.2);opacity:0}}
+.pinTray{background:#151f2c;border-top:1px solid #304359;padding:11px 18px;gap:10px}
+.pinTray>div:first-child{flex:1}
+.pinTray strong{color:#ffc776}
+.pinTray small{display:block;margin-top:5px}
+.socket,.auditPin{width:45px;height:45px;flex:none;border-radius:50%;display:grid;place-items:center}
+.socket{background:#070e17;box-shadow:inset 0 0 6px #000;border:1px dashed #675436}
+.socket button:not(.auditPin){border:0;background:none;color:#dab986;font-size:23px}
+.auditPin{position:relative;border:1px solid #da9f48;color:#ffbd5f;background:#302619;pointer-events:auto;padding:0;box-shadow:0 3px 10px #0009;gap:0}
+.auditPin svg{width:24px;height:24px}
+.auditPin b{position:absolute;right:0;top:-3px;font:700 11px var(--mono);background:#ffbd60;border-radius:50%;padding:2px 5px;color:#171009}
+.placed{position:absolute;left:-17px;top:-31px;width:34px;height:34px}
+.auditPin.carried{z-index:10;cursor:grabbing;background:#53202d;border-color:var(--red)}
+.auditPin.carried.goodDrop{background:#0c4838;border-color:var(--green);color:#8effcf}
+@media(max-width:970px){
+  .station{width:96%}.field{grid-template-columns:minmax(0,1fr) 304px;gap:10px}
+  .strip small{font-size:10px;letter-spacing:.65px}.mapHead .mono{font-size:10px}
+  .mission header{gap:8px}.mission nav button{min-width:62px}
+  .pinTray{padding:10px}.pinTray small{font-size:11px}
+}
+@media(max-width:800px){
+  .field{display:flex;flex-direction:column}.desk,.tabletop{width:100%}
+  .cityBoard{height:clamp(265px,76vw,455px)}.strip{padding:10px 0;gap:0;margin-bottom:10px}
+  .strip>div{padding:0 5px;text-align:center}.strip small{font-size:9px;letter-spacing:0;min-height:22px;justify-content:center}.strip svg{display:none}
+  .strip strong{font-size:clamp(13px,3.6vw,19px)}.mapHead,.mapKey{padding:10px;gap:5px}.mapHead h2{font-size:12px}
+  .mission header{justify-content:center}.mission nav button{min-width:54px;padding:0 6px}.mission .brand small{display:none}
+  .mission .chip,.mission .fallback{font-size:10px}.station{margin-top:10px}.mapKey{font-size:11px}
+  .mission .districts{font-size:9px;top:5px}.desk{gap:10px}
+}

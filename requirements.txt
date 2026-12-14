@@ -1,0 +1,10 @@
+# Core runtime dependencies for GHOST WARD (Intel CPU / iGPU / NPU)
+openvino>=2025.0.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
+numpy>=1.26.0
+pydantic>=2.9.0
+
+# Optional: Only needed if re-training or re-quantizing models from scratch
+# torch>=2.4.0
+# nncf>=2.14.0
