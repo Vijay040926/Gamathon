@@ -4,13 +4,19 @@ backend/.venv/
 __pycache__/
 *.py[cod]
 
-# Node dependencies & logs (keep frontend/dist for offline demo!)
+# Local dependencies and generated reports
 frontend/node_modules/
-frontend/*.log
-frontend/sweep.csv
-frontend/festival-only.csv
+*.log
+*.csv
 
 # Local git bundle & archives
-ghostward-arcade.bundle
+*.bundle
 *.zip
 .DS_Store
+
+# Ship the production client and OpenVINO IR with the offline demo
+!frontend/dist/
+!frontend/dist/**
+!backend/models/
+!backend/models/**
+/wheels/
