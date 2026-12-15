@@ -107,8 +107,7 @@ try{
     assert.equal(report.ledger.flatMap(g=>g.rows).length,s.spawned.tech+s.spawned.ward14)
     assert.equal(report.stats.score,s.points)
     assert.equal(report.stats.abilities,s.timeline.filter(e=>e.event==='ability').length)
-    if(!i)assert.equal(report.stats.seconds,0)
-    else assert(report.stats.seconds>0)
+    assert.equal(report.stats.seconds,0)
     reports.push(report)
   }
   await pointerChecks(load,await run({...waves[0],precision:'FP32',policy:derivePolicy(0,[])}))
@@ -122,6 +121,7 @@ try{
     g.deploying=g.paused=true
     const card=renderToStaticMarkup(createElement(Deploy,{game:g,retry:false}))
     assert(card.includes('SHIFT '+w.id+' / '+scenarios.length)&&card.includes(w.time)&&card.includes(w.title))
+    assert(card.includes(w.difficultyTier.label))
     if(w.newHazard)assert(card.includes(w.newHazard.label))
     g.deploy();assert(!g.paused)
     assert.equal(JSON.stringify(g.sim),untouched)
@@ -131,15 +131,16 @@ try{
     assert.equal(w.triage,w.id>=2)
     if(w.id===2)assert(s.units.find(u=>u.id==='A2').cell%128>=64)
     while(!s.done){
-      if(w.id!==4||s.tick%3===0)act()
+      act()
       step(s);g.frames.push(snapshot(s))
       if(w.id===1){assert(s.active.length<=2);assert(s.beds.every(b=>!b.length))}
     }
     const alerts=s.timeline.filter(e=>e.event==='warning')
+    assert(alerts.length<=w.hijack.cap)
     for(let j=1;j<alerts.length;j++)assert(alerts[j].tick-alerts[j-1].tick>=(w.id===6?1.2:w.hijack.frequency)*20)
     const review=compare(g,1)
     assert(!s.aborted&&s.livesLost<w.hearts)
-    assert(review.report.districts.every(d=>d.player>=80))
+    assert(review.report.districts.every(d=>d.player>=100*w.winThreshold))
     const replay=new Recording(g,review.frames,review.timeline)
     for(const e of w.events){
       if(e.tick>0)assert(e.telegraph>=60)
@@ -200,7 +201,7 @@ async function pointerChecks(load,audit){
   const {Orbit}=await load('render3d/camera.ts')
   for(const perspective of [false,true])for(const action of ['chain','tap','hold','invalid','blocked']){
     const cam=new Camera(),layers=Array.from({length:4},brush),top=layers[3].canvas
-    const s=createSim('129',{seconds:SHIFT_SECONDS,shift:action==='hold'?3:1},audit.pair.baseline.priority_grid,audit.city)
+    const s=createSim('129',{seconds:SHIFT_SECONDS,shift:action==='hold'?4:1},audit.pair.baseline.priority_grid,audit.city)
     const [p,q]=s.schedule,u=s.units[1]
     s.active=[p,q];s.cursor=2
     p.severity=action==='invalid'?'CRITICAL':'STANDARD';q.severity='STANDARD'

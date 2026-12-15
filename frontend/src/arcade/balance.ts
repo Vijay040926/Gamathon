@@ -1,7 +1,7 @@
 import type {City,Grid} from '../types/api'
 import {activate,reroute,applyPlayerOrder,visible,reveal,lock,createSim,HZ,mulberry32,step,type Sim} from './sim.ts'
 import {trials,POWER,BOT,SHIFT_SECONDS} from './config.ts'
-import {WIN_THRESHOLD} from '../game/scoring.ts'
+import {scenarios} from './scenarios.ts'
 
 export const bots=['autopilotOnly','skilled','sloppy'] as const
 type Bot=typeof bots[number]
@@ -52,7 +52,7 @@ export function measure(city:City,grid:Grid,shift:number,seed:number,bot:Bot,fle
     ticks+=s.tick
     const a=s.saved.ward14/s.spawned.ward14,b=s.saved.tech/s.spawned.tech
     ward+=a;tech+=b
-    if(!s.aborted&&Math.min(a,b)>=WIN_THRESHOLD){wins++;if(check&&longest>10*HZ){check.parkedWins++;check.seeds?.push(seed+n)}}
+    if(!s.aborted&&Math.min(a,b)>=scenarios[shift-1].winThreshold){wins++;if(check&&longest>10*HZ){check.parkedWins++;check.seeds?.push(seed+n)}}
     calls+=s.spawned.tech+s.spawned.ward14
     for(const c of s.schedule.slice(0,s.cursor))if(c.countsTowardScore)life+=(c.deadlineTick-c.spawnTick)/HZ
   }

@@ -116,6 +116,7 @@ export default function Arcade({lab}:{lab:ReactNode}){
     {mode===ENDLESS_ID&&<p>Survived {Math.floor(s.tick/HZ)}s / Best {best}s / Hijacks countered {s.countered}</p>}
     {FEATURES.livesClock&&<p>{countText(s.points,'point')} / Best streak {s.bestStreak}</p>}
     {s.aborted&&mode!==1&&mode!==ENDLESS_ID&&<p>{result.misses[0]?.message??'No lives remaining'}</p>}
+    {waves[mode-1]&&<p>Target per district {waves[mode-1].winThreshold*100}%</p>}
     <p>Saved / Ward 14 {s.saved.ward14} / Tech Corridor {s.saved.tech}</p>
     {comparison&&<p>Calls overridden {comparison.report.overrides} / Hijacks countered {s.countered} / Suffered {s.suffered}</p>}
     {mode>=1&&mode<=waves.length&&comparison&&comparison.report.districts.map(d=>
@@ -128,6 +129,6 @@ export default function Arcade({lab}:{lab:ReactNode}){
   }
 }
 function diagnosis(g:Session){
-  const result=score({ward14_coverage_pct:percent(g.sim,'ward14'),tech_coverage_pct:percent(g.sim,'tech')})
+  const result=score({ward14_coverage_pct:percent(g.sim,'ward14'),tech_coverage_pct:percent(g.sim,'tech')},waves[g.sim.config.shift-1]?.winThreshold)
   return {...result,win:result.win&&!g.sim.aborted}
 }

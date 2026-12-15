@@ -4,7 +4,7 @@ import {scenarios} from './scenarios.ts'
 import {derivePolicy} from '../game/policy.ts'
 import {createSim,step} from './sim.ts'
 import {bots,driver} from './balance.ts'
-import {HZ,LOAD_SECONDS,tuning,ROAD} from './config.ts'
+import {STORM,HZ,LOAD_SECONDS,tuning,ROAD} from './config.ts'
 import {warningLabel,assertOpen,hazard,applyPlayerOrder,runHeadless} from './sim.ts'
 const server=await createServer({server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
 const {city,fallbackSim}=await server.ssrLoadModule('/src/utils/fallbackSim.ts')
@@ -32,8 +32,13 @@ for(const w of scenarios){
    assertOpen(s)
  }
  if(w.id===6){
+   // Exercise legacy double diversion in an isolated scenario fixture.
+   const rules=tuning(6),events=w.events
+   rules.decoy=true
+   w.events=[23,54].map(t=>({type:'takeover',tick:t*HZ,duration:6*HZ,telegraph:5*HZ}))
    // Two low-priority assignments already in progress as the VIP offers open.
    const s=game(),t=w.events[0].tick
+   rules.decoy=false;w.events=events
    const pair=s.schedule.filter(c=>c.zone==='ward14').slice(0,2)
    const vip=s.schedule.filter(c=>!c.countsTowardScore)
    assert.equal(vip.length,4)
@@ -50,6 +55,7 @@ for(const w of scenarios){
  }
  for(let n=0;n<10;n++)for(const bot of bots){
    const auto=bot==='autopilotOnly',s=game(w.seed+n,auto),act=driver(s,bot)
+   if(w.id===2)assert.deepEqual(s.units.map(u=>u.cell%128>=64),[false,true,false])
    while(!s.done){
      const next=s.cursor,roads=s.roads,closed=roads.closed
      if(n===0&&auto)for(const e of s.districts?.alerts??[]){
@@ -59,6 +65,18 @@ for(const w of scenarios){
        }
      }
      act();step(s);assertOpen(s)
+     if(w.id===1)assert.equal(s.roads.closed.size,0)
+     if(w.id===2&&s.tick>w.events[0].tick){
+       assert(roads.closed.has(STORM.bridgeCell))
+       if(s.tick===w.events[0].tick+1){
+         assert(w.events[0].telegraph>=6*HZ)
+         const bridge=STORM.bridgeCell
+         const detour=roads.route(bridge-2,bridge+1).path
+         assert(detour.length>4&&detour.every(c=>!roads.closed.has(c)))
+         for(const h of roads.hospitals)assert(s.units.some(u=>
+           (u.cell%128>=64)===(h%128>=64)||roads.route(u.cell,h).cost<=tuning(2).speed*tuning(2).life))
+       }
+     }
      if(closed!==roads.closed){
        assert(Number.isFinite(roads.route(...roads.hospitals).cost))
        for(const c of s.schedule)assert(!roads.closed.has(c.cell))
@@ -74,7 +92,7 @@ for(const w of scenarios){
        for(const u of s.units)for(let j=u.pathIndex+1;j<u.path.length;j++)assert(!s.roads.closed.has(u.path[j]))
      }
    }
-   if(auto&&w.id===4){
+   if(auto&&w.events.some(e=>e.type==="tunnel")){
      const events=w.events.filter(e=>e.type==='tunnel')
      assert.equal(s.timeline.filter(e=>e.event==='collapse').length,2)
      assert(s.districts.debris.length>=2)

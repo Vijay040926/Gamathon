@@ -22,17 +22,17 @@ const cards=[
   ['flood',Waves,'Rely less on maps'],['clinic',ShieldPlus,'Shift help east'],
 ] as const
 const pct=(n:number|null)=>n===null?'—':Number(n.toFixed(1))+'%'
-export function Zone({label,value}:{label:string;value:number|null}){
-  const pass=value!==null&&value>=100*WIN_THRESHOLD
+export function Zone({label,value,threshold=WIN_THRESHOLD}:{label:string;value:number|null;threshold?:number}){
+  const pass=value!==null&&value>=100*threshold
   const [previous,setPrevious]=useState(pass)
   const [flash,setFlash]=useState(false)
   if(previous!==pass){
     setPrevious(pass)
     setFlash(pass&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
   }
-  return <div className="liveZone"  data-low={value!==null&&value<100*WIN_THRESHOLD}>
-    <div>{flash?<span className="reached" onAnimationEnd={()=>setFlash(false)}>80% REACHED</span>:label}<Counter value={value}/></div>
-    <div className="rail"><i style={{width:(value??0)+'%'}}/><b style={{left:WIN_THRESHOLD*100+'%'}}/></div>
+  return <div className="liveZone"  data-low={value!==null&&value<100*threshold}>
+    <div>{flash?<span className="reached" onAnimationEnd={()=>setFlash(false)}>{threshold*100}% REACHED</span>:label}<Counter value={value}/></div>
+    <div className="rail"><i style={{width:(value??0)+'%'}}/><b style={{left:threshold*100+'%'}}/></div>
   </div>
 }
 function Dock({storm:s,board}:{storm:Storm;board:HTMLDivElement}){

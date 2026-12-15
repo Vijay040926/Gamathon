@@ -1,3 +1,4 @@
+import {viaducts,roadHeight} from './viaducts'
 import {WebGLRenderer,Scene,AmbientLight,DirectionalLight,Color,Mesh,PlaneGeometry,MeshStandardMaterial,MeshBasicMaterial,BoxGeometry,CanvasTexture,SRGBColorSpace,RepeatWrapping,InstancedMesh,InstancedBufferAttribute,Object3D} from 'three'
 import {FEATURES} from '../arcade/config'
 import {hash,type bakeCity} from '../render/city'
@@ -82,6 +83,7 @@ export class WorldRenderer3D implements WorldRenderer {
     const base=new Mesh(new PlaneGeometry(128,128),new MeshStandardMaterial({map:ground(s),roughness:.24,metalness:.25}))
     base.position.set(64,0,64);base.rotation.x=-Math.PI/2;base.receiveShadow=true
     this.scene.add(base)
+    viaducts(this)
     const lights=surface(128)
     lights.fillStyle='white'
     for(let i=0;i<8;i++)for(let j=0;j<8;j++)if(hash(i,j)>.36)lights.fillRect(16*i+3,16*j+4,10,7)
@@ -91,7 +93,7 @@ export class WorldRenderer3D implements WorldRenderer {
       shader.vertexShader='attribute vec3 lamp; varying vec3 glow; uniform float power,clock,windows,voltage;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       float fade=smoothstep(0.,1.5,clock-lamp.y);
       float gain=mix(lamp.x,1.,fade)*(lamp.z==power?.06:voltage);
-      glow=windows*step(abs(normal.y),0.1)*gain*(lamp.z<0.?vec3(.16,.75,1.):vec3(1.,.39,.08));`)
+      glow=windows*step(abs(normal.y),0.1)*gain*(lamp.z<0.&&lamp.x<.78?vec3(.16,.75,1.):vec3(1.,.39,.08));`)
       shader.fragmentShader='varying vec3 glow;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=glow*texture2D(emissiveMap,vEmissiveMapUv).rgb;')
     }
     this.walls=this.batch(wall,this.boxes.length)
@@ -101,7 +103,8 @@ export class WorldRenderer3D implements WorldRenderer {
     this.boxes.forEach(({x,y,z,w,d,top},i)=>{
       const v=hash(x,y),tech=x<64
       lamp.setXYZ(i,tech?.25+v*.65:v>.89?.32:.005,1e8,tech?-1:1)
-      this.place(this.walls,i,x+w/2,(z+top)/2,y+d/2,w,top-z,d,tech?v>.5?0x295277:0x22416a:v>.5?0x302439:0x211e30)
+      const scale=tech?1.65:1.08
+      this.place(this.walls,i,x+w/2,scale*(z+top)/2,y+d/2,w,scale*(top-z),d,tech?v>.5?0x295277:0x22416a:v>.5?0x302439:0x211e30)
     })
     const stripe=surface(64);stripe.fillStyle='#ff382c';stripe.fillRect(0,0,64,64);stripe.fillStyle='white'
     for(let i=-64;i<64;i+=32){stripe.beginPath();stripe.moveTo(i,0);stripe.lineTo(i+14,0);stripe.lineTo(i+78,64);stripe.lineTo(i+64,64);stripe.fill()}
@@ -112,6 +115,7 @@ export class WorldRenderer3D implements WorldRenderer {
     this.flood=this.batch(new MeshStandardMaterial({color:0x2eb6ec,normalMap,transparent:true,opacity:.62,roughness:.15,depthWrite:false}),16384)
     this.weather=atmosphere(this,s,tier,cache.lamps)
     this.vehicles=fleet(this,s,tier)
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&s.tick===0)this.orbit.pitch=64
     this.resize()
     top.before(this.canvas)
   }
@@ -157,7 +161,7 @@ export class WorldRenderer3D implements WorldRenderer {
       this.barriers.count=0
       for(const p of barrierCells(s)){
         const tree=p===r.tree,debris=s.districts?.debris.includes(p)
-        this.place(this.barriers,this.barriers.count,p%128+.5,.67,(p>>7)+.5,tree?2:1.05,tree?.7:1.35,debris?1:.85,tree?0x458037:debris?0xb39a88:p===r.wire?0xffff00:0xffffff,tree?.6:0)
+        this.place(this.barriers,this.barriers.count,p%128+.5,.67+roadHeight(p%128+.5,(p>>7)+.5),(p>>7)+.5,tree?2:1.05,tree?.7:1.35,debris?1:.85,tree?0x458037:debris?0xb39a88:p===r.wire?0xffff00:0xffffff,tree?.6:0)
       }
       this.barriers.instanceMatrix.needsUpdate=true
       if(this.barriers.instanceColor)this.barriers.instanceColor.needsUpdate=true

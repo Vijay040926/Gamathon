@@ -79,7 +79,7 @@ function trails(c:Brush,engine:ReplayEngine,tick:number,baseline:boolean,scale:n
 }
 
 // Reuse two siren phases. Draw in local vehicle coordinates, nose toward +X.
-function vehicleSprite(blue:boolean) {
+function vehicleSprite(blue:boolean|null) {
   const s=document.createElement('canvas')
   s.width=208
   s.height=128
@@ -111,7 +111,7 @@ function vehicleSprite(blue:boolean) {
   c.fillStyle='#fc264d'
   c.fillRect(-17,-3,16,6);c.fillRect(-12,-8,6,16)
   for(let i=0;i<2;i++){
-    c.fillStyle=i?'#008cff':'#ff1636'
+    c.fillStyle=blue===null?'#c697ee':Boolean(i)===blue?(i?'#008cff':'#ff1636'):(i?'#18416c':'#86253b')
     c.fillRect(2,i?0:-13,7,13)
     if(Boolean(i)===blue) c.fillRect(2,i?1:-16,7,15)
   }
@@ -238,7 +238,7 @@ export default function CityCanvas(props:Props) {
     const field=live.current.field
     let plan=data
     const gaps=anomalies(data)
-    const sprites=[vehicleSprite(false),vehicleSprite(true)]
+    const sprites=[vehicleSprite(false),vehicleSprite(true),vehicleSprite(null)]
     const share=shared&&!data.observed_mask?.some(row=>row.some(v=>v<255))
     const recorded=live.current.arcade?.renderOnly
     const cache=(recorded&&replayCities.get(data)) || (share && shared && cacheByClock.get(shared)) || bakeCity(city,data,roads,heat,!!live.current.arcade&&FEATURES.windowRelight)

@@ -1,3 +1,4 @@
+import {pose,ambulance,traffic} from '../render/vehicleMotion'
 import {ClassicWorld,graphicsKey,needsClassic,preference,type WorldRenderer} from '../render3d/world'
 import type {WorldRenderer3D} from '../render3d/WorldRenderer3D'
 import {EffectProfile} from './profile'
@@ -16,7 +17,7 @@ import {drawLens,lensTexture} from '../render/lens'
 import {AI_VISIBILITY_THRESHOLD} from './autopilot'
 import {x,y,value} from './roads.ts'
 
-import {LOAD_SECONDS,QUALITY,POWER,ROAD,bedsFor,EVENTS,ENDLESS,AUTO_FPS,AUTO_WINDOW_MS,FEATURES,DISPATCH,STORM,CAPACITY,HIJACK,tuning} from './config'
+import {LOAD_SECONDS,QUALITY,POWER,ROAD,bedsFor,ENDLESS,AUTO_FPS,AUTO_WINDOW_MS,FEATURES,DISPATCH,STORM,CAPACITY,HIJACK,tuning} from './config'
 import {callers} from './callers'
 import {lighting} from './lights'
 import {streets} from './streets'
@@ -24,6 +25,7 @@ const names=['Arjun, trapped','Lakshmi, labour pains','Nisha, injured','Ravi, ch
 const tau=Math.PI*2
 const dash=[6,5],solid:number[]=[]
 export class View{
+  frameFraction=1
   three=FEATURES.render3d.enabled&&preference()
   stub?:WorldRenderer
   graphics(on:boolean,persist=true){
@@ -196,7 +198,10 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
   let pressed=-Infinity,chain:Call[]=[]
   let down=false,drag=false,mx=-1,my=-1,startX=0,startY=0,pinch=0
   const pointers=new Map<number,PointerEvent>()
-  const fx={time:0,dt:0,intensity:0,reduced:false,positions:new Float64Array(view.sim.units.length*2)}
+  const fleet=view.sim.units.map(pose)
+  const parkingOffsets=new Float64Array(fleet.length)
+  let ambient=traffic(view.sim)
+  const fx:import('../render3d/world').FX={cars:[],headings:new Float64Array(fleet.length),time:0,dt:0,intensity:0,reduced:false,positions:new Float64Array(view.sim.units.length*2)}
   const classic=new ClassicWorld(cam,(s,cam,fx)=>{
     const {width:w,height:h}=cam,t=fx.time,intensity=fx.intensity
     if(lastWet!==s.roads.wet.size){lastWet=s.roads.wet.size;dirty=true}
@@ -227,9 +232,15 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
   }
   function sync(dt:number){
     if(view.stub){world=view.stub;return}
-    if(gl&&needsClassic(gl.lost,gl.scale,dt,view.tier,view.paused)){view.three=false;view.notify()}
+    if(gl&&needsClassic(gl.lost,gl.scale,dt,view.tier,view.paused)){
+      console.warn('Classic graphics:',gl.lost?'WebGL context lost':'Low tier below 40 FPS for 3 seconds')
+      view.three=false;view.notify()
+    }
     if(gl&&(!view.three||(!selected&&glTier!==view.tier)||!FEATURES.render3d.enabled))release()
     if(!selected&&!gl&&!loading&&!view.renderOnly&&view.three&&FEATURES.render3d.enabled){
+      if(typeof WebGL2RenderingContext==='undefined'){
+        view.three=false;view.notify();return
+      }
       loading=true
       import('../render3d/WorldRenderer3D').then(({WorldRenderer3D})=>{
         if(disposed||selected||!view.three)return
@@ -238,7 +249,11 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
         if(retained){gl.orbit=retained;gl.resize()}
         profile?.reset();gl.profile=profile;world=gl
         for(const layer of [back,low,buildings])layer.canvas.style.visibility='hidden'
-      }).catch(()=>{if(!disposed){view.three=false;release();view.notify()}}).finally(()=>{loading=false})
+      }).catch(error=>{
+        if(disposed)return
+        console.warn('Classic graphics: WebGL2 initialization failed',error)
+        view.three=false;release();view.notify()
+      }).finally(()=>{loading=false})
     }
     if(!selected)gl?.orbit.tick(dt,view.reduced)
   }
@@ -478,7 +493,7 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
   function draw(now:number){
     const began=view.lab?performance.now():0
     sync(now-last)
-    if(!gl||gl.scale.value<=.7)view.monitor(now-last)
+    if(!gl||gl.scale.value<=.70001)view.monitor(now-last)
     if(applied!==view.tier)resize()
     const elapsed=Math.min(250,now-last);last=now
     view.reduced=motion.matches
@@ -533,45 +548,25 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
     const w=cam.width,h=cam.height,t=view.weatherTime??now/1000
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.font='bold 12px monospace'
     fx.dt=elapsed;fx.time=t;fx.reduced=view.reduced;fx.intensity=intensity
-    const alpha=view.renderOnly?1:acc*HZ/1000
+    const alpha=view.renderOnly?view.frameFraction:Math.min(1,acc*HZ/1000)
     for(let i=0;i<s.units.length;i++){
       const u=s.units[i]
-      // At high speed a tick can span a corner. Follow the road segments instead
-      // of drawing the straight chord through the closed cell inside the bend.
-      let a=u.lastX+(u.px-u.lastX)*alpha+.5,b=u.lastY+(u.py-u.lastY)*alpha+.5
-      if(alpha<1&&s.roads.closed.size&&(u.lastX!==u.px&&u.lastY!==u.py||s.roads.closed.has(Math.floor(b)*128+Math.floor(a)))){
-        let start=u.pathIndex
-        while(start>0&&Math.abs(x(u.path[start])-u.lastX)+Math.abs(y(u.path[start])-u.lastY)>.9999)start--
-        const first=u.path[start]
-        if(first!==undefined){
-          const total=Math.abs(x(first)-u.lastX)+Math.abs(y(first)-u.lastY)+u.pathIndex-start+
-            Math.abs(u.px-x(u.cell))+Math.abs(u.py-y(u.cell))
-          let left=total*alpha,ax=u.lastX,ay=u.lastY
-          for(let j=start;j<=u.pathIndex+1;j++){
-            const bx=j>u.pathIndex?u.px:x(u.path[j]),by=j>u.pathIndex?u.py:y(u.path[j])
-            const length=Math.abs(bx-ax)+Math.abs(by-ay)
-            if(left<=length){
-              a=ax+.5+(bx-ax)*left/(length||1);b=ay+.5+(by-ay)*left/(length||1);break
-            }
-            left-=length;ax=bx;ay=by
-          }
-        }
-        if(s.roads.closed.has(Math.floor(b)*128+Math.floor(a))){a=x(u.cell)+.5;b=y(u.cell)+.5}
-      }
-      const point=world.gridToScreen(a,b)
-      const px=poses[i*4]=point.x+parking(u),py=poses[i*4+1]=point.y
-      const pos=gl?world.screenToGrid(px,py):null
-      fx.positions[i*2]=pos?.x??a;fx.positions[i*2+1]=pos?.y??b
-      const next=u.path[u.pathIndex+1]
-      let heading=next===undefined?0:Math.atan2(sy(next)-py,sx(next)-px)
-      const fraction=(s.tick-u.swerve)/(HZ*HIJACK.blend)
-      if(next!==undefined&&!view.reduced&&u.turnFrom!==undefined&&fraction<1){
-        const prior=Math.atan2(sy(u.path[0])-sy(u.turnFrom),sx(u.path[0])-sx(u.turnFrom))
-        heading=prior+Math.atan2(Math.sin(heading-prior),Math.cos(heading-prior))*fraction
-      }
-      poses[i*4+2]=heading
+      const m=fleet[i]
+      ambulance(m,u,alpha,elapsed/1000)
+      const point=world.gridToScreen(m.x,m.y)
+      const px=point.x,py=point.y
+      const offset=parkingOffsets[i]+=(parking(u)-parkingOffsets[i])*(1-Math.exp(-elapsed/95))
+      poses[i*4]=px+offset;poses[i*4+1]=py
+      const pos=gl&&offset?world.screenToGrid(px+offset,py):null
+      fx.positions[i*2]=pos?.x??m.x;fx.positions[i*2+1]=pos?.y??m.y
+      fx.headings[i]=m.angle
+      const ahead=world.gridToScreen(m.x+Math.cos(m.angle),m.y+Math.sin(m.angle))
+      poses[i*4+2]=Math.atan2(ahead.y-py,ahead.x-px)
       poses[i*4+3]=((view.reduced?0:Math.floor(t*6))+(u.id==='A2'?1:0))%2
     }
+    if(s.tick<streetTick)ambient=traffic(s)
+    fx.cars=ambient(view.paused||view.reduced?0:elapsed/1000,
+      FEATURES.visual.ambientTraffic&&FEATURES.ambientTraffic?QUALITY[view.tier].traffic:0,fx.positions)
     let wash=world.render(s,cam,fx)
     if(gl){
       dirty=false
@@ -587,7 +582,7 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
     bloom(c,t,view.tier,view.reduced,wash,poses,relight)
     if(s.tick<streetTick)street=streets(s,cache,profile)
     streetTick=s.tick
-    street(low,c,cam,view.tier,audible,view.reduced,wash>0)
+    street(low,c,cam,view.tier,audible,view.reduced,wash>0,fx.cars)
     }
     if(!gl&&FEATURES.searchlight&&(s.config.shift>=3||s.config.endless)){
       const sweep=view.reduced?0:s.tick/HZ
@@ -680,9 +675,20 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
     }
     if(s.roads.closed.has(STORM.bridgeCell)){
       const bridge=STORM.bridgeCell
-      c.fillStyle='#20bfff99';c.fillRect(sx(bridge)-27,sy(bridge)-9,54,18)
-      if(s.config.shift===2)ring(sx(bridge),sy(bridge),21,'#ffbb75',Math.max(0,(EVENTS.reopen-s.tick/HZ)/(EVENTS.reopen-STORM.bridge)))
-      label('BRIDGE CLOSED',sx(bridge),sy(bridge)-10,'#ffac71')
+      const a=sx(bridge),b=sy(bridge)
+      c.save()
+      c.translate(a,b)
+      c.fillStyle='#b51936';c.fillRect(-29,-7,58,14)
+      c.strokeStyle='#fff';c.lineWidth=5;c.beginPath()
+      for(let j=-26;j<24;j+=12){c.moveTo(j,6);c.lineTo(j+6,-6)}
+      c.stroke()
+      if(selected){
+        c.strokeStyle='#ff183a';c.lineWidth=4;c.beginPath()
+        c.moveTo(-10,-11);c.lineTo(10,11);c.moveTo(10,-11);c.lineTo(-10,11);c.stroke()
+      }
+      c.restore()
+      ring(a,b,view.reduced?31:31+3*Math.sin(t*5),'#ff254b')
+      label('ROAD CLOSED',a,b-18,'#ff526e')
     }
     if(s.roads.tree>=0)label('× TREE',sx(s.roads.tree),sy(s.roads.tree),'#ff8561')
     if(s.roads.wire>=0)label('⚡ WIRE',sx(s.roads.wire),sy(s.roads.wire),view.reduced||s.tick%4?'#ffe576':'#ffffff')
@@ -712,7 +718,8 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
       }
       const busy=s.units.some(u=>u.cell===cell&&u.state==='unloading')
       if(FEATURES.hospitalContention)ring(sx(cell),sy(cell),20,s.beds[s.roads.hospitals.indexOf(cell)].length>=bedsFor(s.config.shift)[s.roads.hospitals.indexOf(cell)]?'#ff485b':busy?'#ffaf59':'#61ffb6')
-      label('+',sx(cell),sy(cell),'#61ffb6')
+      // Keep the hospital badge clear of the roof cross while a crew is parked.
+      label('+',sx(cell),sy(cell)+(gl&&s.units.some(u=>u.cell===cell)?34:0),'#61ffb6')
     }
     const age=(now-ghost)/1000
     if(age<1&&!view.reduced&&!s.active.some(p=>(p.cell===pulse.at(-1)||p.cell===old.at(-1))&&!visible(s,p,pointer))){
@@ -801,7 +808,7 @@ export function mount(view:View,layers:Brush[],cam:Camera,data:Trajectory,cache:
       if(!masked&&!u.warning)path(u.path,u.pathIndex,view.baseline?'#ff3b5c':'#00e676',u.pathIndex+11)
       c.globalAlpha=1;c.setLineDash(solid)
       if(!gl){c.save();c.translate(px,py);c.rotate(poses[4*index+2])
-      c.drawImage(sprites[poses[4*index+3]],-42,-42,136,84);c.restore()}
+      c.drawImage(sprites[view.reduced?2:poses[4*index+3]],-42,-42,136,84);c.restore()}
       if(u.clearing!==undefined)ring(px,py,30,'#ffb868',(s.tick-u.clearing)/(ROAD.clear*HZ))
       if(u.refused!==undefined)label('ER FULL',px,py+30,'#ff6c77')
       if(u.warning)label('HOLD',px,py+42,'#ff7c85')

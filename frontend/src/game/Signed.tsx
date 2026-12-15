@@ -126,6 +126,7 @@ export function ArcadeSigned({reports,restart}:{reports:Report[];restart:()=>voi
     <p>Rescues count on hospital delivery. Priority is the opening grid in raw units from 0 to 255.</p>
     {reports.map(({shift,seed,attempts,overrides,districts,device,fp,int,countered,suffered,benchmark,seeds,ledger,stats,warmup,speedup},index)=><section key={shift}>
       <h2 className="auditHeading"><span>{scenarios[shift-1].time} / {scenarios[shift-1].title}</span><b>Grade {grade([reports[index]])}</b></h2>
+      <p>Target per district {scenarios[shift-1].winThreshold*100}%</p>
       <p>Useful overrides {stats.useful??'unrecorded'} &middot; Your VIP trips {stats.diverted??'unrecorded'}</p>
       <p>Seed {seed} &middot; Attempts {attempts} &middot; Calls overridden {overrides}</p>
       {FEATURES.ledger&&ledger?.map(g=><p key={g.zone}>{g.zone==='tech'?'Tech Corridor':'Ward 14'} / {g.saved} saved / {g.lost.length} lost · {g.lost.join(', ')||'All reached'}</p>)}

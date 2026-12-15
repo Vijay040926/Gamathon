@@ -71,7 +71,7 @@ export function atmosphere(w:WorldRenderer3D,s:Readonly<Sim>,tier:number,lamps:n
     const age=t-start
     const flash=flags.lightning&&age>=0?(fx.reduced?age<.3?.16*Math.sin(Math.PI*age/.3):0:age<.045?1:age>=.07&&age<.12?.65:0):0
     const shadows=flags.shadows&&tier>0
-    const swing=tier===2&&!fx.reduced?flash:0
+    const swing=shadows&&!fx.reduced?flash:0
     if(shadows!==moon.castShadow||previous!==swing){
       w.renderer.shadowMap.enabled=moon.castShadow=shadows
       w.renderer.shadowMap.needsUpdate=shadows
@@ -96,11 +96,12 @@ export function atmosphere(w:WorldRenderer3D,s:Readonly<Sim>,tier:number,lamps:n
       }
       for(let i=0;i<state.units.length;i++){
         const u=state.units[i]
-        if(!state.roads.wet.has(u.cell))continue
+        if(!state.roads.wet.has(u.cell)||(u.px===u.lastX&&u.py===u.lastY))continue
+        const dx=Math.cos(fx.headings[i]),dz=Math.sin(fx.headings[i])
         for(let j=0;j<4;j++){
           const a=(t*2+j*.25)%1
-          for(let d=-1;d<=1;d+=2)w.place(spray,spray.count,u.px+.5+a*d*2,a*(1-a)*6,u.py+.5-a*2,.18,.25,.18,0x8de3ff)
-          ripple(u.px+.5-(u.px-u.lastX)*a*4,u.py+.5-(u.py-u.lastY)*a*4,.2+a*1.7)
+          for(let d=-1;d<=1;d+=2)w.place(spray,spray.count,fx.positions[2*i]-a*(3*dx+2*d*dz),a*(1-a)*6,fx.positions[2*i+1]-a*(3*dz-2*d*dx),.18,.25,.18,0x8de3ff)
+          ripple(fx.positions[2*i]-dx*a*4,fx.positions[2*i+1]-dz*a*4,.2+a*1.7)
         }
       }
     }

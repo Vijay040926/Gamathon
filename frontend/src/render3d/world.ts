@@ -1,6 +1,7 @@
+import type {Pose} from '../render/vehicleMotion'
 import {projectX,projectY,type Camera} from '../render/projection'
 import type {Sim} from '../arcade/sim'
-export type FX={time:number;dt:number;intensity:number;reduced:boolean;positions:Float64Array}
+export type FX={time:number;dt:number;intensity:number;reduced:boolean;positions:Float64Array;headings:Float64Array;cars:(Pose & {kind:number;show:boolean;edge:number})[]}
 export interface WorldRenderer {
   render(snapshot:Readonly<Sim>,camera:Camera,fxState:FX):number
   screenToGrid(x:number,y:number):{x:number;y:number}
@@ -20,8 +21,11 @@ export class ClassicWorld implements WorldRenderer {
   resize(){}
   dispose(){}
 }
-export const graphicsKey='ghostward.graphics.v1'
-export function preference(){try{return localStorage.getItem(graphicsKey)==='3D'}catch{return false}}
+export const graphicsKey='ghostward.graphics.v2'
+export function preference(storage?:Pick<Storage,'getItem'>){
+  try{return (storage??localStorage).getItem(graphicsKey)!=='Classic'}
+  catch{return true}
+}
 export function needsClassic(lost:boolean,scale:Scale,elapsed:number,tier:number,paused:boolean){
   return lost||(!paused&&scale.sample(elapsed,tier))
 }

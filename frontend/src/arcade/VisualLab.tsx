@@ -39,7 +39,7 @@ export default function VisualLab(){
     import('../utils/fallbackSim').then(({city,fallbackSim})=>{
       const session=new Session(w,{shift:shift.id,seconds:shift.seconds},{city,requested,health:null,pair:fallbackSim(requested)})
       session.lab=true
-      session.three=demo&&!params.has('classic')
+      if(!play||params.has('classic'))session.three=demo&&!params.has('classic')
       if(demo)session.setQuality(Math.min(2,Math.max(0,Math.floor(Number(params.get('tier')??1)||0))))
       if(play){
         session.paused=session.deploying=true

@@ -6,7 +6,7 @@ import {BOT,trials,GRADES} from './config'
 import {runHeadless} from './sim.ts'
 import {arcadeRead} from '../game/save'
 import {scenarios as waves} from './scenarios'
-import {WIN_THRESHOLD} from '../game/scoring'
+
 
 export function compare(game:Session,attempts:number){
   const {sim:s,audit,initial}=game
@@ -57,7 +57,7 @@ export function loadReports():Report[]{
     return waves.flatMap((w,i)=>{
       const r=data.find(item=>item.shift===i+1)
       if(!r?.stats||![r.benchmark?.ward,r.benchmark?.tech,r.seeds,r.overrides,r.suffered,r.countered].every(Number.isFinite)||r.seed!==String(w.seed)||r.districts.length!==2||
-        !r.districts.every(d=>[d.ai,d.player,d.mean,d.min,d.max].every(Number.isFinite)&&d.player>=100*WIN_THRESHOLD))return []
+        !r.districts.every(d=>[d.ai,d.player,d.mean,d.min,d.max].every(Number.isFinite)&&d.player>=100*w.winThreshold))return []
       return [r]
     })
   }catch{return []}

@@ -4,10 +4,31 @@ import {createServer} from 'vite'
 const server=await createServer({server:{middlewareMode:true},optimizeDeps:{noDiscovery:true}})
 try{
  const load=p=>server.ssrLoadModule('/src/'+p+'.ts')
+ const {roadHeight,viaducts,metroHeight}=await load('render3d/viaducts')
+ const {STORM}=await load('arcade/config')
+ await test('raised crossing matches the closure and clears the metro',()=>{
+   const x=STORM.bridgeCell%128,z=(STORM.bridgeCell>>7)+.5
+   const pieces=[]
+   viaducts({batch:()=>({count:0}),place:(m,i,...p)=>{pieces.push(p);m.count=i+1}})
+   for(const dx of [-.5,.5]){
+     const top=roadHeight(x+dx,z)
+     assert(top>0&&top<metroHeight)
+     assert(pieces.some(([a,h,b,,height])=>a===x+dx&&b===z&&Math.abs(h+height/2-top)<.001))
+   }
+   assert.equal(roadHeight(x+14,z),0)
+ })
  const {Orbit}=await load('render3d/camera')
  const {parcelHeight}=await load('render/city')
  const {barrierCells}=await load('render3d/WorldRenderer3D')
- const {Scale,needsClassic}=await load('render3d/world')
+ const {Scale,needsClassic,preference,graphicsKey}=await load('render3d/world')
+ await test('new live sessions prefer 3D, ignoring legacy Classic unless reselected',()=>{
+   const values=new Map([['ghostward.graphics.v1','Classic']])
+   const store={getItem:k=>values.get(k)??null}
+   assert(preference(store))
+   values.set(graphicsKey,'Classic');assert(!preference(store))
+   values.set(graphicsKey,'3D');assert(preference(store))
+   assert(preference({getItem(){throw Error('private storage')}}))
+ })
  const {visible}=await load('arcade/sim')
  const {FEATURES}=await load('arcade/config')
  await test('perspective ground round trip including orbit limits and zoom anchor',()=>{

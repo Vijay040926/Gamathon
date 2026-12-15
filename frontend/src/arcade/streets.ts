@@ -15,45 +15,15 @@ export function streets(s:Sim,city:ReturnType<typeof bakeCity>,profile?:EffectPr
   const rand=mulberry32(s.seed+':fx'),max=QUALITY[2]
   const roads=s.roads.cells,east=roads.filter(c=>x(c)>=64)
   const roofs=city.boxes?.filter(b=>b.x>=64)??[]
-  const cars=Array.from({length:max.traffic},(_,i)=>{
-    const cell=roads[Math.floor(rand()*roads.length)]
-    return {cell,next:cell,prev:cell,f:1,kind:i%4,edge:0,speed:1.6+rand()*2}
-  })
   const people=Array.from({length:max.crowds},(_,i)=>{
     const b=i%2&&roofs.length?roofs[Math.floor(rand()*roofs.length)]:null
     const cell=east[Math.floor(rand()*east.length)]
     return {a:b?b.x+b.w/2:x(cell)+.1,b:b?b.y+b.d/2:y(cell)+.1,z:b?b.top:0,phase:rand()*6}
   })
   const spray=Array.from({length:max.spray},()=>({tick:-100,a:0,b:0,dx:0,dy:0}))
-  const offsets=[1,-1,128,-128],options=new Int32Array(4)
   const flicker=Float32Array.from({length:128},rand)
   let tick=-1,horn=-100,splash=-100,index=0
-  function advance(cap:typeof max,sound:boolean,cam:Camera){
-    for(let i=0;F.visual.ambientTraffic&&F.ambientTraffic&&i<cap.traffic;i++){
-      const car=cars[i],p=car.cell
-      if(car.f>=1){
-        let n=0
-        for(const d of offsets){
-          const q=p+d
-          if(q!==car.prev&&s.roads.mask[q]&&distance(p,q)===1&&!s.roads.closed.has(q))options[n++]=q
-        }
-        car.next=n?options[Math.floor(rand()*n)]:car.prev
-        car.f=0
-      }
-      let yieldToCrew=false
-      for(const u of s.units){
-        if(u.state==='idle'||distance(p,u.cell)>(u.green>s.tick?POWER.traffic:6))continue
-        if(Math.abs(car.next-p)===1?y(p)===y(u.cell):x(p)===x(u.cell))yieldToCrew=true
-      }
-      if(yieldToCrew&&!car.edge&&sound&&tick-horn>=1.5*HZ&&rand()<.3){
-        horn=tick
-        const d=Math.hypot(cam.left+cam.scale*X(x(p),y(p))-cam.width/2,cam.top+cam.scale*Y(x(p),y(p))-cam.height/2)
-        audio.honk(.065/(1+d/180))
-      }
-      car.edge=Math.max(0,Math.min(1,car.edge+(yieldToCrew?.2:-.12)))
-      car.f+=car.speed*(1-car.edge)/HZ
-      if(car.f>=1){car.prev=p;car.cell=car.next}
-    }
+  function advance(cap:typeof max,sound:boolean){
     if(F.visual.ripples&&F.wakes&&tick%3===0)for(const u of s.units){
       if(!s.roads.wet.has(u.cell)||(u.px===u.lastX&&u.py===u.lastY))continue
       if(sound&&tick-splash>HZ/2){audio.splash();splash=tick}
@@ -76,26 +46,32 @@ export function streets(s:Sim,city:ReturnType<typeof bakeCity>,profile?:EffectPr
     c.beginPath();c.moveTo(0,0);c.lineTo(2.6,-.35);c.lineTo(2.6,.35);c.fillStyle='#ffe29b42';c.fill()
     c.restore()
   }
-  return (low:Brush,c:Brush,cam:Camera,tier:number,sound:boolean,reduced:boolean,flash:boolean)=>{
+  return (low:Brush,c:Brush,cam:Camera,tier:number,sound:boolean,reduced:boolean,flash:boolean,cars:import("../render3d/world").FX["cars"])=>{
     const cap=QUALITY[tier]
-    while(tick<s.tick){tick++;advance(cap,sound,cam)}
+    while(tick<s.tick){tick++;advance(cap,sound)}
     low.save();low.globalAlpha=.64
-    for(let i=0;F.visual.ambientTraffic&&F.ambientTraffic&&i<cap.traffic;i++){
-      const m=cars[i],a=x(m.cell)+.5,b=y(m.cell)+.5,dx=x(m.next)-x(m.cell),dy=y(m.next)-y(m.cell)
-      const u=X(a,b),v=Y(a,b),len=m.kind===2?2.3:m.kind===1?1.6:1.1
-      if(u*cam.scale+cam.left < -3*cam.scale||u*cam.scale+cam.left>cam.width+3*cam.scale||
-         v*cam.scale+cam.top < -3*cam.scale||v*cam.scale+cam.top>cam.height+3*cam.scale)continue
-      low.save();low.translate(u,v);low.rotate(Math.atan2(Y(a+dx,b+dy)-v,X(a+dx,b+dy)-u))
-      low.translate(m.f%1-len/2,m.edge*.48-.42)
-      if(m.kind===3){low.translate(0,.2);low.scale(.84,.5)}
-      low.fillStyle='#101c29';low.fillRect(0,.16,len,.9)
-      low.fillStyle=colors[m.kind];low.fillRect(0,0,len,.8)
-      low.fillStyle=m.kind?'#25364a':'#224739';low.fillRect(.12,.08,len-.38,.63)
-      low.fillStyle='#ebd9a0';low.fillRect(len-.14,.12,.14,.21);low.fillRect(len-.14,.53,.14,.21)
-      if(m.kind===2){
-        low.fillStyle='#87aeb7'
-        for(let window=0;window<4;window++)low.fillRect(.2+window*.45,.1,.22,.56)
+    for(const m of cars){
+      if(!m.show)continue
+      const a=m.x,b=m.y,u=X(a,b),v=Y(a,b)
+      if(m.edge>.1&&sound&&tick-horn>HZ*2){
+        horn=tick
+        const d=Math.hypot(cam.left+cam.scale*u-cam.width/2,cam.top+cam.scale*v-cam.height/2)
+        audio.honk(.065/(1+d/180))
       }
+      const rick=m.kind===0,len=rick?1.45:1.95
+      low.save();low.translate(u,v)
+      low.rotate(Math.atan2(Y(a+Math.cos(m.angle),b+Math.sin(m.angle))-v,X(a+Math.cos(m.angle),b+Math.sin(m.angle))-u))
+      low.translate(-len/2,-.42)
+      low.fillStyle='#071522'
+      for(const side of [-.13,.68]){
+        low.fillRect(.15,side,.38,.28)
+        if(!rick)low.fillRect(len-.5,side,.38,.28)
+      }
+      if(rick)low.fillRect(len-.24,.28,.42,.28)
+      low.fillStyle=rick?'#259c58':colors[m.kind];low.fillRect(0,0,len,.84)
+      low.fillStyle=rick?'#ffce38':'#a8cbdb';low.fillRect(len-.6,.05,.48,.73)
+      low.fillStyle=rick?'#10121b':'#244156';low.fillRect(.08,.08,len-.71,.67)
+      low.fillStyle='#ebd9a0';low.fillRect(len-.14,.12,.14,.21);low.fillRect(len-.14,.53,.14,.21)
       if(m.edge>.08&&(reduced||tick%12<6)){
         low.fillStyle='#ffd56b'
         low.fillRect(-.06,0,.21,.22);low.fillRect(-.06,.58,.21,.22)

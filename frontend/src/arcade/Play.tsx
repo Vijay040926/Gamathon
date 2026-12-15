@@ -35,6 +35,7 @@ export default function Play({game:g,controls:k,retry}:{retry?:boolean;game:Sess
   const s=g.sim,seconds=s.config.endless?Math.floor(s.tick/HZ):Math.ceil((s.limit-s.tick)/HZ)
   const tutorial=s.config.tutorial
   const campaign=!tutorial&&!s.config.endless
+  const threshold=scenarios[s.config.shift-1]?.winThreshold??.8,goal=threshold*100
   const urgent=campaign&&!s.done&&seconds<=FINAL_SECONDS
   const maximum=livesFor(s.config.shift)
   const lives=Math.max(0,maximum-s.livesLost)
@@ -48,10 +49,10 @@ export default function Play({game:g,controls:k,retry}:{retry?:boolean;game:Sess
   return <main className={FEATURES.visual.glassHud?'storm arcade glass'+(g.glassReady&&g.tier===2?' frosted':''):'storm arcade'}>
     <Board audit={g.initial} view={g}/>
     {g.deploying?<Deploy game={g} retry={!!retry}/>:<>
-    {urgent&&<div className="lastSeconds" role="timer">SHIFT ENDING IN {seconds}s — HOLD 80% IN BOTH ZONES!</div>}
+    {urgent&&<div className="lastSeconds" role="timer">SHIFT ENDING IN {seconds}s — HOLD {goal}% IN BOTH ZONES!</div>}
     {s.done&&<section className={'shiftEnd'+(s.aborted?' aborted':'')} role="alert">
       <div><strong>{reason}</strong>
-      {campaign&&<p>{s.aborted?'No lives left · '+seconds+'s remained':(percent(s,'ward14')??0)>=80&&(percent(s,'tech')??0)>=80?'Both zones reached 80%':'80% target missed in one or both zones'}</p>}</div>
+      {campaign&&<p>{s.aborted?'No lives left · '+seconds+'s remained':(percent(s,'ward14')??0)>=goal&&(percent(s,'tech')??0)>=goal?'Both zones reached '+goal+'%':goal+'% target missed in one or both zones'}</p>}</div>
     </section>}
     <div className="stormTop">
       <section className={'shiftClock'+(urgent?' urgent':'')+(urgent&&seconds<=5?' danger':'')}>
@@ -60,7 +61,7 @@ export default function Play({game:g,controls:k,retry}:{retry?:boolean;game:Sess
         <div><strong>{s.config.endless?'SURVIVED '+two(Math.floor(seconds/60))+':'+two(seconds%60):'TIME LEFT: '+seconds+'s'}</strong>
         </div>
       </section>
-      <div className="zones"><Zone label="WARD 14" value={percent(s,'ward14')}/><Zone label="TECH CORRIDOR" value={percent(s,'tech')}/><small>{campaign?'80% in both zones · Zero hearts ends shift':tutorial?'Practice shift':'Five lost calls end the shift'}</small></div>
+      <div className="zones"><Zone threshold={threshold} label="WARD 14" value={percent(s,'ward14')}/><Zone threshold={threshold} label="TECH CORRIDOR" value={percent(s,'tech')}/><small>{campaign?goal+'% in both zones · Zero hearts ends shift':tutorial?'Practice shift':'Five lost calls end the shift'}</small></div>
       <Telemetry baseline audit={g.audit} unavailable={g.unavailable} pulse={g.pulse} online={g.online} fps={g.fps} fallback="Telemetry unavailable (offline fallback)"/>
     </div>
     <div className="stormTools">

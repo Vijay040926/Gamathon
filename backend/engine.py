@@ -104,17 +104,40 @@ class Interventions(BaseModel):
         return edges | {(b, a) for a, b in edges}
 
 
+def compile_pair(core, device):
+    # Keep both precisions on one device, even if only the second build fails.
+    return {(device, p): core.compile_model(path, device, {"PERFORMANCE_HINT": "LATENCY"})
+            for p, path in MODELS.items()}
+
+
 @lru_cache(maxsize=1)
 def runtime():
     core = ov.Core()
-    devices = core.available_devices
+    forced = os.getenv("GHOST_WARD_DEVICE", "").strip().upper()
+    devices = [forced] if forced else core.available_devices
     if not devices:
         raise RuntimeError("No OpenVINO devices")
-    compiled = {(d, p): core.compile_model(path, d, {"PERFORMANCE_HINT": "LATENCY"})
-                for d in devices for p, path in MODELS.items()}
     default = next((d for d in devices if d.split(".")[0] == "GPU"),
                    "CPU" if "CPU" in devices else devices[0])
-    return devices, default, compiled
+    compiled, ready = {}, []
+    for device in devices:
+        if device in ready:
+            continue
+        try:
+            compiled.update(compile_pair(core, device))
+        except Exception as exc:
+            if device == "CPU":
+                raise
+            print(f"WARNING: OpenVINO {device} failed: {str(exc).partition(chr(10))[0]}. "
+                  "Using CPU for both FP32 and INT8.", flush=True)
+            if device == default:
+                default = "CPU"
+            if "CPU" in ready:
+                continue
+            device = "CPU"
+            compiled.update(compile_pair(core, device))
+        ready.append(device)
+    return ready, default, compiled
 
 
 def conditions(seed, cards):
