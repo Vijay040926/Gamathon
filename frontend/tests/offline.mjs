@@ -8,6 +8,7 @@ for(const [,path] of html.matchAll(/(?:src|href)="([^"]+)"/g))
   assert(path.startsWith('/assets/')||path.startsWith('data:'),path)
 const inert=new Set([
   'https://react.dev/errors/',
+  'http://www.w3.org/1999/xhtml', // Three creates canvases with createElementNS
   'http://www.w3.org/2000/svg',
   'http://www.w3.org/1998/Math/MathML',
   'http://www.w3.org/1999/xlink',

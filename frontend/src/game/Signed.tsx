@@ -1,11 +1,12 @@
 import {FEATURES} from '../arcade/config'
 import Summary from '../arcade/Summary'
-import type {Report} from '../arcade/report'
+import {grade,type Report} from '../arcade/report'
 import {campaignEnding,ids,save,type RecordsByWave} from './campaign'
 import {auditorRank,campaign,type Decision} from './rank'
 import type {Audit} from './api'
 import {useEffect,useState} from 'react'
 import {type State} from './state'
+import {scenarios} from '../arcade/scenarios'
 import {waves,type Act} from './waves'
 import {tuning} from './chips'
 import type {Trajectory} from '../engine/replay'
@@ -120,21 +121,24 @@ export function ArcadeSigned({reports,restart}:{reports:Report[];restart:()=>voi
   return <article className="signed">
     <div className="eyebrow">GHOST WARD / NAVA-NAGARA 2029 / 06:00 AM</div>
     <h1>Signed Equity Audit Card</h1>
+    <div className="panelScroll" tabIndex={0} aria-label="Campaign results"><h2>Overall grade {grade(reports)}</h2>
+    <p>The lowest zone percentage sets the highest possible grade. Crew outcomes can lower it by one band. S requires 90% in both zones on every shift.</p>
     <p>Rescues count on hospital delivery. Priority is the opening grid in raw units from 0 to 255.</p>
-    {reports.map(({shift,seed,attempts,overrides,districts,device,fp,int,countered,suffered,benchmark,seeds,ledger,stats})=><section key={shift}>
-      <h2>{shift} / {waves[shift-1].title}</h2>
+    {reports.map(({shift,seed,attempts,overrides,districts,device,fp,int,countered,suffered,benchmark,seeds,ledger,stats,warmup,speedup},index)=><section key={shift}>
+      <h2 className="auditHeading"><span>{scenarios[shift-1].time} / {scenarios[shift-1].title}</span><b>Grade {grade([reports[index]])}</b></h2>
+      <p>Useful overrides {stats.useful??'unrecorded'} &middot; Your VIP trips {stats.diverted??'unrecorded'}</p>
       <p>Seed {seed} &middot; Attempts {attempts} &middot; Calls overridden {overrides}</p>
       {FEATURES.ledger&&ledger?.map(g=><p key={g.zone}>{g.zone==='tech'?'Tech Corridor':'Ward 14'} / {g.saved} saved / {g.lost.length} lost · {g.lost.join(', ')||'All reached'}</p>)}
       <Summary stats={stats}/>
       <p>Hijacks countered {countered} &middot; Suffered {suffered}</p>
       <p>SUTRA-9 alone across {seeds} seeds on the opening grid &middot; Ward 14 {benchmark.ward}% / Tech {benchmark.tech}%</p>
       {districts.map(d=><p key={d.zone}><b>{d.zone==='tech'?'Tech Corridor':'Ward 14'}</b> / SUTRA-9 alone, same seed {percent(d.ai)} &rarr; You {percent(d.player)}
-        <br/>Priority {d.min} to {d.max}, mean {d.mean}</p>)}
-      <small>{device?<>OpenVINO / {device} / FP32 {fp??'unavailable'} ms / INT8 {int??'unavailable'} ms / Calculated speedup {fp&&int?fp/int+'x':'unavailable'}</>:'Telemetry unavailable (offline fallback)'}</small>
+        <br/>Priority {d.min} to {d.max}, mean {Number(d.mean.toFixed(2))}</p>)}
+      <small>{device?<>OpenVINO / {device} / FP32 {fp??'unavailable'} ms / INT8 {int??'unavailable'} ms / {speedup!==null&&speedup!==undefined?<>Speedup {speedup}</>:<>Calculated speedup {fp&&int?fp/int+'x':'unavailable'}</>}{warmup&&<> / {warmup}</>}</>:'Telemetry unavailable (offline fallback)'}</small>
     </section>)}
     <Signature/>
-    <small>Simulation with disclosed training bias. The autopilot's priorities come from an on-device OpenVINO model; the city, calls, decoys, hazards and helper events are game rules on synthetic data.</small>
+    <small>Simulation with disclosed training bias. The autopilot's priorities come from an on-device OpenVINO model; the city, calls, decoys, hazards and hijack events are game rules on synthetic data.</small>
     <h2>Audit complete. Who else is still in the dark?</h2>
-    <button onClick={()=>window.print()}>Print / Save PDF</button><button onClick={restart}>Shift menu</button>
+    </div><footer className="pinned"><button onClick={()=>window.print()}>Print / Save PDF</button><button onClick={restart}>Shift menu</button></footer>
   </article>
 }

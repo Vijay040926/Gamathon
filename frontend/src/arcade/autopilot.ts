@@ -10,7 +10,9 @@ export function choose(s:Sim,u:Unit){
     const priority=value(s.grid,c.cell)
     if(priority<AI_VISIBILITY_THRESHOLD)continue
     const urgency=1/Math.max(1,c.deadlineTick-s.tick)
-    const score=priority*urgency/(1+s.roads.route(u.cell,c.cell).cost)
+    const trip=s.roads.route(u.cell,c.cell)
+    if(!trip.path.length)continue
+    const score=priority*urgency/(1+trip.cost)
     if(score>best){target=c;best=score}
   }
   return target

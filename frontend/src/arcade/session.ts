@@ -19,6 +19,12 @@ export class Session extends View{
   audit:Audit
   frames:Frame[]=[]
   grids=new Map<number,Sim['grid']>()
+  deploying=false
+  deploy(){
+    if(!this.deploying)return
+    this.paused=this.deploying=false
+    this.notify()
+  }
   pulse=0
   online=navigator.onLine
   unavailable=false
@@ -81,9 +87,11 @@ export class Session extends View{
     if(event?.tick===s.tick-1){
       for(let i=s.timeline.length-1;i>=0&&s.timeline[i].tick===s.tick-1;i--){
         const e=s.timeline[i]
-        if(e.event==='restored')this.say('Kiran / East hospital back online.')
+        if(e.event==='collapse')this.say('Kiran / Underpass gone. Use the service lanes.')
+        if(e.event==='warning'&&s.config.shift===6)this.say(s.countered?'Dispatch / Another diversion. Hold '+e.unit:'Meera / Lock '+e.unit+' before the next takeover.')
+        if(e.event==='restored')this.say('Kiran / Hospital power restored.')
         if(e.event==='bridge'||e.event==='surge'){
-          this.say(e.event==='bridge'?'Meera / Flyover closed. Water is rising.':'Kiran / East hospital offline. Crews diverting west.')
+          this.say(e.event==='bridge'?'Meera / Flyover closed. Water is rising.':'Kiran / Power cut. Divert to the lit hospital.')
           audio.sting();this.refresh()
         }
       }

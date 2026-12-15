@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createSim,HZ} from './sim.ts'
 import {BOT,livesFor,tuning,SHIFT_SECONDS,LOAD_SECONDS} from './config.ts'
-import {waves} from '../game/waves.ts'
+import {scenarios} from './scenarios.ts'
+const waves=[scenarios[0],scenarios[1],scenarios[4]]
 import {createServer} from 'vite'
 import {derivePolicy} from '../game/policy.ts'
 const server=await createServer({server:{middlewareMode:true},optimizeDeps:{noDiscovery:true}})
@@ -13,23 +14,32 @@ try{
   for(const w of waves)grids.push(fallbackSim({...w,precision:'FP32',policy:derivePolicy(0,[])}).baseline.priority_grid)
 }finally{await server.close()}
 import {bots,measure} from './balance.ts'
-const table=waves.flatMap((w,i)=>bots.map(bot=>measure(city,grids[i],i+1,w.seed,bot)))
+const table=bots.map(bot=>measure(city,grids[0],1,waves[0].seed,bot))
+if(process.env.WARD_BALANCE){
+  for(const [i,w] of waves.entries())for(const bot of bots){
+    const check={parkedWins:0}
+    const row=measure(city,grids[i],[1,2,5][i],w.seed,bot,3,30,check)
+    console.log(JSON.stringify({...row,...check}))
+    assert(row.calls<=waves[i].spawnRamp.length)
+    if(bot==='autopilotOnly')assert.equal(row.wins,0)
+  }
+}
 import {createHash} from 'node:crypto'
-assert.equal(createHash('sha256').update(JSON.stringify(table)).digest('hex'),'af6aa5c0d2e663bbfad34e8df09d787690e6600b84ea7a9fb631523890069634','20-seed balance baseline')
+assert.equal(createHash('sha256').update(JSON.stringify(table.slice(0,3))).digest('hex'),'0b9ab5504ff9ad88e1889389d4261c450a1b96820ff8c7f3d8e86a354fdadc97')
 function game(i=0,n=0){
-  return createSim(String(waves[i].seed+n),{seconds:SHIFT_SECONDS,shift:i+1},grids[i],city)
+  return createSim(String(waves[i].seed+n),{seconds:SHIFT_SECONDS,shift:[1,2,5][i]},grids[i],city)
 }
 for(let i=0;i<waves.length;i++)for(let n=0;n<BOT.seeds;n++){
   const s=game(i,n)
   for(const c of s.schedule){
-    assert(s.units.some(u=>Math.ceil(s.roads.route(u.cell,c.cell).cost*HZ/tuning(i+1).speed)+LOAD_SECONDS*HZ<=c.deadlineTick-c.spawnTick))
+    assert(s.units.some(u=>Math.ceil(s.roads.route(u.cell,c.cell).cost*HZ/tuning([1,2,5][i]).speed)+LOAD_SECONDS*HZ<=c.deadlineTick-c.spawnTick))
   }
 }
 
 import {applyPlayerOrder,step,validChain} from './sim.ts'
 import {UNLOAD_SECONDS} from './config.ts'
 {
-  const s=game(1),[a,b]=s.units,[p,q]=s.schedule
+  const s=game(2),[a,b]=s.units,[p,q]=s.schedule
   s.cursor=2;s.active=[p,q]
   p.severity=q.severity='STANDARD'
   assert(!validChain(a,[p,p]))
@@ -70,7 +80,7 @@ for(const paired of [false,true]){
 }
 
 import {lock} from './sim.ts'
-const opening=tuning(3)
+const opening=tuning(5)
 function warning(carry=false){
   const s=game(2),[offer,p]=s.schedule,u=s.units[1]
   s.tick=opening.firstHijack*HZ;s.cursor=s.schedule.length;s.active=[p,offer]
@@ -121,7 +131,12 @@ import {XRAY_DRAIN_PER_SEC,XRAY_UNLOCK} from './config.ts'
 }
 
 import {waiting} from './sim.ts'
-import {STORM,TRAINING,ENDLESS} from './config.ts'
+import {EVENTS,STORM,TRAINING,ENDLESS} from './config.ts'
+{
+  const one=game(),act=driver(one,'skilled')
+  while(!one.done){act();step(one)}
+  assert.equal(createHash('sha256').update(JSON.stringify(one)).digest('hex'),'cfa2dd3884a4bcf4faf71938a8d37ff697a6bb89b9d62b0ada2ba70ba845758d')
+}
 import {driver} from './balance.ts'
 {
   const tutorial=createSim('129',{seconds:TRAINING.seconds,shift:0,tutorial:true},grids[0],city)
@@ -130,28 +145,47 @@ import {driver} from './balance.ts'
   assert(applyPlayerOrder(tutorial,'A2',tutorial.schedule[1].id))
   while(!tutorial.done)step(tutorial)
   assert.equal(tutorial.tick,HZ*TRAINING.seconds)
-  const endless=createSim('74',{seconds:SHIFT_SECONDS,endless:true,shift:4},grids[2],city)
+  const endless=createSim('74',{seconds:SHIFT_SECONDS,endless:true,shift:8},grids[2],city)
   while(!endless.done)step(endless)
   assert.equal(endless.livesLost,ENDLESS.losses)
   for(let i=0;i<3;i++){
     const s=game(i),act=driver(s,'skilled')
     while(!s.done){
+      const before=s.cursor
       act();step(s)
+      for(let k=before;k<s.cursor;k++){
+        const p=s.schedule[k]
+        assert(s.units.some(u=>s.roads.route(u.cell,p.cell).cost/tuning([1,2,5][i]).speed+LOAD_SECONDS<=(p.deadlineTick-p.spawnTick+2)/HZ))
+      }
       if(i===1&&s.tick===STORM.bridge*HZ+1)assert(s.roads.closed.has(STORM.bridgeCell))
-      if(i===2&&s.tick===STORM.surge*HZ+1)assert.equal(s.offline,s.roads.hospitals[1])
+      if(i===2&&s.tick===STORM.surge*HZ+1)assert.equal(s.offline,s.roads.hospitals[0])
+      if(i===1&&s.tick===EVENTS.reopen*HZ+1)assert(!s.roads.closed.has(STORM.bridgeCell))
+      if(i===2&&s.timeline.at(-1)?.tick===s.tick-1){
+        const event=s.timeline.at(-1).event
+        if(event==='submerged'){
+          assert(s.temporary.closed.length>0)
+          assert(s.temporary.closed.every(p=>s.roads.closed.has(p)))
+          const wire=s.roads.wire
+          assert([wire-1,wire+1,wire-128,wire+128].some(p=>s.roads.wet.has(p)))
+          assert(s.roads.canClose(wire))
+        }
+        if(event==='drain')assert.equal(s.temporary.closed.length+s.temporary.wet.length,0)
+        assert(Number.isFinite(s.roads.route(...s.roads.hospitals).cost))
+      }
     }
     assert(s.saved.tech>=4*s.lost.tech&&s.saved.ward14>=4*s.lost.ward14)
+    if(i===2)for(const event of ['wave','drain','cascade','surgeWarning'])assert.equal(s.timeline.filter(e=>e.event===event).length,3)
     assert.equal(s.offline,-1)
     assert(s.roads.closed.size&&s.roads.wet.size)
     for(const z of ['tech','ward14'])assert.equal(s.spawned[z],s.saved[z]+s.lost[z])
   }
 }
 
-for(const [i,[count,low,high,speed]] of [[12,28,28,30.375],[16,20,20,24.75],[20,16,16,23.75]].entries()){
-  const s=game(i),rules=tuning(i+1)
-  assert.equal(livesFor(i+1),5-i)
+for(const [i,[count,low,high,speed]] of [[10,30,30,29.25],[34,9,11,23],[36,9,11,25]].entries()){
+  const s=game(i),rules=tuning([1,2,5][i])
+  assert.equal(livesFor([1,2,5][i]),[5,5,7][i])
   assert.equal(rules.speed,speed)
-  if(i===1){assert.equal(rules.cooldown,25);assert.equal(rules.warning,5)}
+  if(i===1){assert.equal(rules.cooldown,14);assert.equal(rules.warning,4)}
   assert.equal(s.schedule.filter(c=>c.countsTowardScore).length,count)
   for(const c of s.schedule){
     if(!c.countsTowardScore)continue
@@ -160,13 +194,13 @@ for(const [i,[count,low,high,speed]] of [[12,28,28,30.375],[16,20,20,24.75],[20,
   }
   if(i===0){
     assert.deepEqual(s.schedule.slice(1,3).map(c=>[c.zone,c.severity]),[['ward14','STANDARD'],['ward14','STANDARD']])
-    assert.equal(s.schedule.length,12)
+    assert.equal(s.schedule.length,10)
     const idle=game()
     while(!idle.done){
       step(idle)
       assert(idle.active.length<=2)
       assert.equal(idle.roads.tree,-1);assert.equal(idle.roads.wire,-1)
-      for(const c of idle.active)assert.equal(c.deadlineTick-c.spawnTick,28*HZ)
+      for(const c of idle.active)assert.equal(c.deadlineTick-c.spawnTick,30*HZ)
     }
     assert(idle.schedule.some((c,j)=>c.spawnTick>rules.spawns[j]*HZ))
   }
@@ -178,13 +212,15 @@ for(const [i,[count,low,high,speed]] of [[12,28,28,30.375],[16,20,20,24.75],[20,
     assert(e.tick>=rules.firstHijack*HZ)
     if(j)assert(e.tick-warnings[j-1].tick>=rules.cooldown*HZ)
   }
-  console.log('Shift',i+1,'warning times (s)',warnings.map(e=>e.tick/HZ))
+  console.log('Shift',s.config.shift,'warning times (s)',warnings.map(e=>e.tick/HZ))
   assert.equal(s.cursor,s.schedule.length)
 }
 
 {
- const s=game(1),vip=s.schedule.find(c=>!c.countsTowardScore)
+ const s=game(2),vip=s.schedule.find(c=>!c.countsTowardScore)
  assert(vip)
+ assert.equal(game(1).schedule.filter(c=>c.zone==='ward14'&&c.severity==='CRITICAL'&&Math.abs(c.spawnTick-EVENTS.cluster*HZ)<=HZ).length,2)
+ s.config.comparison=true
  while(!s.done)step(s)
  assert(s.timeline.some(e=>e.event==='vip'&&e.id===vip.id&&e.priority===s.grid[vip.cell>>9][(vip.cell%128)>>2]))
  assert.equal(s.livesLost,s.lost.tech+s.lost.ward14)
@@ -195,23 +231,25 @@ for(const [i,[count,low,high,speed]] of [[12,28,28,30.375],[16,20,20,24.75],[20,
  assert.equal(a.roads.helper,-1)
 }
 
-import {ROAD,HOSPITAL_BEDS} from './config.ts'
+import {ROAD,bedsFor} from './config.ts'
 {
- const s=game(1),u=s.units[1],p=s.schedule[1]
+ const s=game(2),u=s.units[1],p=s.schedule[1]
  s.cursor=s.schedule.length;s.active=[p];p.state='picked'
- u.target=p;u.cargo=[p];u.state='queued';s.beds[1]=Array(HOSPITAL_BEDS[1]).fill(ROAD.wait*HZ+2)
+ u.target=p;u.cargo=[p];u.state='queued';s.beds[1]=Array(bedsFor(5)[1]).fill(ROAD.wait*HZ+2)
  step(s);assert.equal(u.refused,0)
  while(s.tick<=ROAD.wait*HZ)step(s)
  assert.equal(u.state,'toHospital');assert.equal(u.path.at(-1),s.roads.hospitals[0])
  step(s);step(s);assert.equal(s.beds[1].length,0)
 }
 {
- const s=game(1),u=s.units[1],p=s.schedule[1]
+ const s=game(2),u=s.units[1],p=s.schedule[1]
  s.cursor=s.schedule.length;s.active=[p];applyPlayerOrder(s,u.id,p.id)
- s.roads.tree=u.path[1];const start=u.cell
- for(let n=0;n<=ROAD.clear*HZ;n++)step(s)
+ const start=u.cell,tree=u.path[1]
+ for(const p of [start-1,start+1,start-128,start+128])if(p!==tree)s.roads.closed.add(p)
+ s.roads.setTree(tree)
+ for(let n=0;n<=ROAD.clear*HZ+1;n++)step(s)
  assert.equal(u.cell,start);assert.equal(s.roads.tree,-1)
- const a=game(1),act=driver(a,'skilled')
+ const a=game(2),act=driver(a,'skilled')
  while(a.tick<=ROAD.tree*HZ){act();step(a)}
  assert(a.roads.canClose(a.roads.tree))
 }

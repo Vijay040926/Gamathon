@@ -1,24 +1,27 @@
+import {scenarios} from './scenarios'
+import {countText} from './summaryText'
 import {useEffect,useReducer,useRef} from 'react'
 import {SKILLS,livesFor,COMBO,FINAL_SECONDS,FEATURES,XRAY_UNLOCK} from './config'
-import {activate,unlocked,HZ,waiting} from './sim.ts'
+import {warningLabel,activate,unlocked,HZ,waiting} from './sim.ts'
 import {Pause,ScanEye} from 'lucide-react'
 import {Telemetry,Zone} from '../game/Live'
 import {Reset} from '../game/Presentation'
 import {percent,type Session} from './session'
+import Deploy from './Deploy'
 import Board from './Board'
 import './arcade.css'
 import './glass.css'
 
 export type Controls={skip:()=>void;muted:boolean;sound:()=>void;quit:()=>void;reset:()=>void;lab:()=>void;restart:()=>void;finish:()=>void}
 const two=(n:number)=>String(n).padStart(2,'0')
-export default function Play({game:g,controls:k}:{game:Session;controls:Controls}){
+export default function Play({game:g,controls:k,retry}:{retry?:boolean;game:Session;controls:Controls}){
   const [,refresh]=useReducer(n=>n+1,0)
   const latest=useRef(k)
   useEffect(()=>{latest.current=k},[k])
   useEffect(()=>{
     const disconnect=g.connect(refresh,()=>latest.current.finish())
     function key(e:KeyboardEvent){
-      if(g.sim.done||e.repeat||e.metaKey||e.altKey||e.ctrlKey)return
+      if(g.deploying||g.sim.done||e.repeat||e.metaKey||e.altKey||e.ctrlKey)return
       if(e.code==='KeyX')g.hold(e.type==='keydown')
       if(e.type==='keyup')return
       if(!g.paused&&/^Digit[123]$/.test(e.code)&&activate(g.sim,Number(e.key)-1,g.chosen))refresh()
@@ -39,11 +42,12 @@ export default function Play({game:g,controls:k}:{game:Session;controls:Controls
   const reason=tutorial?'TRAINING COMPLETE':s.config.endless?'ENDLESS SHIFT ENDED — FIVE CALLS LOST':
     s.aborted?'SHIFT ABORTED — '+maximum+' '+(critical?'CRITICAL ':'')+'CALLS LOST':'SHIFT COMPLETE — TIME EXPIRED'
   const threatened=s.units.find(u=>u.warning)
-  const line=FEATURES.radioReactive&&g.transmission?g.transmission:threatened?'SUTRA-9 is reassigning '+threatened.id+' · Hold to lock':tutorial?(s.tick<5*HZ?'Watch dispatch rescue the first caller.':waiting(s)?
+  const line=warningLabel(s)||(FEATURES.radioReactive&&g.transmission?g.transmission:threatened?'SUTRA-9 is reassigning '+threatened.id+' · Hold to lock':tutorial?(s.tick<5*HZ?'Watch dispatch rescue the first caller.':waiting(s)?
     (Math.floor(g.captionTime/2500)%2?"SUTRA-9 can't see this.":'Drag an ambulance there.'):
-    FEATURES.abilities&&s.tick<10*HZ?'Press 1: green lights ahead.':s.tick<16*HZ?'Crew returning to hospital.':s.tick<25*HZ?'Hold X: see through SUTRA-9.':s.tick<32*HZ?'Fog hides calls. Hold X.':s.tick<40*HZ?'Reassignment warning? Hold the ambulance.':'Keep rescuing both districts.'):g.messages[0]
-  return <main className={FEATURES.visual.glassHud?'storm arcade glass':'storm arcade'}>
+    FEATURES.abilities&&s.tick<10*HZ?'Press 1: green lights ahead.':s.tick<16*HZ?'Crew returning to hospital.':s.tick<25*HZ?'Hold X: see through SUTRA-9.':s.tick<32*HZ?'Fog hides calls. Hold X.':s.tick<40*HZ?'Reassignment warning? Hold the ambulance.':'Keep rescuing both districts.'):g.messages[0])
+  return <main className={FEATURES.visual.glassHud?'storm arcade glass'+(g.glassReady&&g.tier===2?' frosted':''):'storm arcade'}>
     <Board audit={g.initial} view={g}/>
+    {g.deploying?<Deploy game={g} retry={!!retry}/>:<>
     {urgent&&<div className="lastSeconds" role="timer">SHIFT ENDING IN {seconds}s — HOLD 80% IN BOTH ZONES!</div>}
     {s.done&&<section className={'shiftEnd'+(s.aborted?' aborted':'')} role="alert">
       <div><strong>{reason}</strong>
@@ -52,7 +56,7 @@ export default function Play({game:g,controls:k}:{game:Session;controls:Controls
     <div className="stormTop">
       <section className={'shiftClock'+(urgent?' urgent':'')+(urgent&&seconds<=5?' danger':'')}>
         {!s.config.endless&&<i style={{width:100*(s.limit-s.tick)/s.limit+'%'}}/>}
-        <header>{s.config.endless?'ENDLESS SHIFT':tutorial?'TRAINING':g.wave.title==='Sandbox'?'SANDBOX':'SHIFT '+s.config.shift+' OF 3'} · {g.wave.time} AM</header>
+        <header>{s.config.endless?'ENDLESS SHIFT':tutorial?'TRAINING':g.wave.title==='Sandbox'?'SANDBOX':'SHIFT '+s.config.shift+' OF '+scenarios.length} · {g.wave.time} AM</header>
         <div><strong>{s.config.endless?'SURVIVED '+two(Math.floor(seconds/60))+':'+two(seconds%60):'TIME LEFT: '+seconds+'s'}</strong>
         </div>
       </section>
@@ -68,7 +72,7 @@ export default function Play({game:g,controls:k}:{game:Session;controls:Controls
         onLostPointerCapture={()=>g.hold(false)}><ScanEye size={14}/>Hold X</button>
     </div>
     <div className="tally">
-      {!tutorial&&<b className="hearts" aria-label={lives+' lives left'}>{'♥'.repeat(lives)}<em>{'♡'.repeat(maximum-lives)}</em></b>}
+      {!tutorial&&<b className="hearts" aria-label={countText(lives,'life','lives')+' left'}>{'♥'.repeat(lives)}<em>{'♡'.repeat(maximum-lives)}</em></b>}
       SAVED <strong>{s.saved.tech+s.saved.ward14}</strong> / <span>LOST <strong>{s.livesLost}</strong></span>
       {FEATURES.livesClock&&<div className="points">{s.points} PTS · <b className={s.streak>=COMBO.fire?'hot':''}>{s.streak} STREAK ×{Math.min(COMBO.max,Math.max(1,s.streak))}</b></div>}
     </div>
@@ -76,12 +80,14 @@ export default function Play({game:g,controls:k}:{game:Session;controls:Controls
       {SKILLS.slice(0,unlocked(s)).map((name,i)=><button key={name} disabled={g.paused||s.ready[i]>s.tick}
         onClick={()=>{activate(s,i,g.chosen);refresh()}}><kbd>{i+1}</kbd> {name} <b>{s.ready[i]>s.tick?Math.ceil((s.ready[i]-s.tick)/HZ)+'s':g.chosen}</b></button>)}
     </div>}
-    <section className="stormBottom">{line&&<div className="subtitles" role="status">{line}{tutorial&&<button onClick={k.skip}>Skip</button>}</div>}</section>
+    <section className="stormBottom">{line&&<div className="subtitles" role="status" title={line}>{line}{tutorial&&<button onClick={k.skip}>Skip</button>}</div>}</section>
     {g.paused&&<div className="stormScrim"><section className="resultPanel">
-      <small>NAVA-NAGARA / 2029</small><h2>Dispatch paused</h2>
+      <small>NAVA-NAGARA / 2029</small><h2>{g.wave.title}</h2>
+      {!tutorial&&<p>{g.wave.intro}</p>}
       <p>Drag through two single rings to share a ride. Double rings need both slots.</p>
       <p>Hold a flashing ambulance to block a takeover. Hold X to scan through static.</p>
       <p>Hijacks countered {s.countered} / Suffered {s.suffered}</p>
+      {FEATURES.render3d.enabled&&<button onClick={()=>{g.graphics(!g.three);refresh()}}>Graphics: {g.three?"3D":"Classic"}</button>}
       <label className="quality">Visual quality
         <select value={g.quality} onChange={e=>g.setQuality(Number(e.target.value))}>
           <option value={-1}>Auto</option><option value={0}>Low</option>
@@ -91,5 +97,6 @@ export default function Play({game:g,controls:k}:{game:Session;controls:Controls
       <button onClick={()=>g.pause()}>Resume</button><button onClick={k.sound}>Sound {k.muted?'off':'on'}</button>
       <button onClick={k.lab}>Lab</button><Reset reset={k.reset}/><button onClick={k.quit}>Quit to title</button>
     </section></div>}
+    </>}
   </main>
 }

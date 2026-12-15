@@ -141,6 +141,7 @@ function parcel(c:Brush,lot:Lot,boxes:Box[]){
 
 export const clinic={x:98,y:65.8}
 // Keep water beneath the skyline. Unit sprites remain readable above tall towers.
+export const parcelHeight=(tech:boolean,v:number)=>tech?4+Math.floor(8*v*v):1+Math.floor(v*3)*.45
 export function bakeCity(city:City,data:Trajectory,roads:boolean,heat:boolean,darkWard=false) {
   const density=13
   function plane() {
@@ -199,7 +200,7 @@ export function bakeCity(city:City,data:Trajectory,roads:boolean,heat:boolean,da
     const dark=(!tech&&darkWard)||data.observed_mask?.[y>>2]?.[x>>2]===0
     const variant=Math.floor(hash(y+90,x)*3)
     const gap=tech?.55:.18
-    lots.push({x:x+gap,y:y+gap,w:w-gap*2,d:d-gap*2,h:tech?4+Math.floor(8*v*v):1+Math.floor(v*3)*.45,clinic,dark,variant,
+    lots.push({x:x+gap,y:y+gap,w:w-gap*2,d:d-gap*2,h:parcelHeight(tech,v),clinic,dark,variant,
       tech,order:Y(x+w,y+d)})
   }
   if(roads)landmarks(c)
@@ -214,8 +215,10 @@ export function bakeCity(city:City,data:Trajectory,roads:boolean,heat:boolean,da
   c.fillStyle='#99daee88'
   for(let y=0;y<128;y+=3) c.fillRect(split-.09,y,.18,1.7)
   c.restore()
+  const lamps:number[]=[]
   if(roads) for(let y=0;y<128;y++) for(let x=0;x<128;x++) {
     if(data.observed_mask?.[y>>2]?.[x>>2]===0||!mask[y][x] || hash(x+45,y)<.91 || (mask[y-1]?.[x] && mask[y][x-1])) continue
+    if(x<split)lamps.push(y*128+x)
     const u=X(x+.4,y+.4), v=Y(x+.4,y+.4)
     const light=c.createRadialGradient(u,v,0,u,v,2.6)
     light.addColorStop(0,x<split?'#69daffaa':'#ffb051af')
@@ -228,5 +231,5 @@ export function bakeCity(city:City,data:Trajectory,roads:boolean,heat:boolean,da
   lots.sort((a,b)=>a.order-b.order)
   const boxes:Box[]=[]
   for(const lot of lots) parcel(skyline,lot,boxes)
-  return {boxes,ground:c.canvas,buildings:skyline.canvas}
+  return {boxes,lamps,ground:c.canvas,buildings:skyline.canvas}
 }

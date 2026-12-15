@@ -1,0 +1,18 @@
+.deployVeil{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:linear-gradient(120deg,#030817ed,#041423a8);color:#eafaff}
+.arcade:has(.deployVeil) .world{animation:deployDrift 14s ease-in-out infinite alternate;pointer-events:none}
+.deployPanel{text-align:center;max-width:96vw;font:600 clamp(12px,min(2.9vw,2vh),18px)/1.45 system-ui}
+.deployPanel>*{display:block;margin:0 auto 1.6vh;animation:entry .35s both}
+.deployPanel strong{font:900 clamp(32px,min(11vw,10vh),112px)/1 system-ui;letter-spacing:-.04em;animation-delay:.12s}
+.deployPanel time{font:600 clamp(26px,5vh,58px)/1 monospace;color:#80fff1;animation-delay:.24s}
+.deployPanel h1{font:800 clamp(18px,min(5.2vw,4vh),52px)/1.1 system-ui;text-transform:uppercase;animation-delay:.36s}
+.deployPanel p{animation-delay:.48s}
+.deployHazard{color:#ffce86;background:#40291199;padding:1.4vh 1vw;border-block:1px solid #ce994952;animation-delay:.6s}
+.deployPanel button{display:flex;gap:18px;align-items:center;padding:8px 26px;background:#78f4de;color:#031625;border-radius:8px;font:bold 16px monospace}
+.deployPanel svg{transform:rotate(-90deg)}
+.deployTier{text-transform:uppercase;color:#8ed2df;letter-spacing:.14em}
+.deployTier i{display:inline-block;width:9px;height:14px;vertical-align:middle;background:#455665;margin-left:5px;transform:skew(-12deg)}
+.deployTier .lit{background:#68efdc}
+.deployPanel.quick>*{animation-delay:0s}
+@keyframes entry{from{opacity:0}}
+@keyframes deployDrift{from{transform:scale(1.05)}to{transform:scale(1.12) translate(2%,1%)}}
+@media(prefers-reduced-motion:reduce){.arcade:has(.deployVeil) .world{animation:none}.deployPanel>*{animation-delay:0s!important}}

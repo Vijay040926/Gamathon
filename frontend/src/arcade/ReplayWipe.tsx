@@ -1,15 +1,21 @@
 import {useEffect,useRef,useState} from 'react'
 import Board from './Board'
-import type {Recording} from './recording'
+import {liveRate,type Recording} from './recording'
 import type {Session} from './session'
 
 export function ReplayWipe({clock,game,tick}:{clock:Recording;game:Session;tick:number}){
   const root=useRef<HTMLDivElement>(null),screen=useRef<HTMLCanvasElement>(null)
   const [split,set]=useState(50)
   const pos=useRef(50)
+  function constrain(value:number){
+    const gap=Math.min(49,Math.ceil((innerWidth<700?126:224)*100/innerWidth))
+    return pos.current=Math.min(100-gap,Math.max(gap,value))
+  }
   useEffect(()=>{
     const out=screen.current!,c=out.getContext('2d')!
     const layers=root.current!.querySelectorAll('canvas')
+    function resize(){set(constrain(pos.current))}
+    window.addEventListener('resize',resize)
     let frame=0
     function draw(){
       const w=layers[0].width,h=layers[0].height
@@ -26,26 +32,21 @@ export function ReplayWipe({clock,game,tick}:{clock:Recording;game:Session;tick:
       frame=requestAnimationFrame(draw)
     }
     frame=requestAnimationFrame(draw)
-    return ()=>cancelAnimationFrame(frame)
+    return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize)}
   },[])
-  return <div style={{position:'relative',height:'46vh',overflow:'hidden',background:'#081528'}}>
+  return <div style={{position:'fixed',inset:0,overflow:'hidden',background:'#081528'}}>
     <div ref={root} style={{position:'absolute',inset:0,visibility:'hidden'}}>
       {clock.sides.map((v,i)=><div key={i} className="cityBoard" style={{position:'absolute',inset:0,width:'100%',height:'100%'}}><Board audit={game.initial} view={v}/></div>)}
     </div>
     <canvas ref={screen} style={{width:'100%',height:'100%'}}/>
-    {clock.sides.map((v,i)=><div key={i} style={{position:'absolute',top:i?44:8,[i?'right':'left']:8,padding:6,background:'#061421ee',color:'white',borderRadius:12,fontSize:12,pointerEvents:'none'}}>
-      <b>{i?'You + override':'SUTRA-9 alone'}</b>
+    {clock.sides.map((v,i)=><div key={i} className="ratePill" style={{left:'clamp(var(--half),'+(i?50+split/2:split/2)+'%,100% - var(--half))'}}>
+      <b>{i?'YOU + OVERRIDE':'SUTRA-9 ALONE'}</b>
       {(['ward14','tech'] as const).map(zone=>{
-        let total=0,saved=0
-        for(const e of v.tape??[]){
-          if(e.tick>=tick)break
-          if((e.event==='saved'||e.event==='lost')&&game.sim.schedule[e.id]?.zone===zone){total++;if(e.event==='saved')saved++}
-        }
-        for(const p of v.sim.active)if(p.countsTowardScore&&p.zone===zone)total++
-        return <span key={zone}> / {zone==='tech'?'Tech':'Ward 14'} {total?Math.round(100*saved/total)+'%':'-'}</span>
+        const rate=liveRate(v,zone,tick,tick===clock.duration)
+        return <span key={zone}>{zone==='tech'?'Tech':'Ward 14'} {rate===null?'--':rate.toFixed(1)+'%'}</span>
       })}
     </div>)}
     <div style={{position:'absolute',left:split+'%',top:0,bottom:0,width:2,background:'white',pointerEvents:'none'}}/>
-    <input aria-label="Compare dispatches" type="range" className="wipeGrip" min={0} max={100} value={split} onChange={e=>{pos.current=+e.target.value;set(pos.current)}}/>
+    <input aria-label="Compare dispatches" type="range" className="wipeGrip" min={0} max={100} value={split} onChange={e=>set(constrain(+e.target.value))}/>
   </div>
 }

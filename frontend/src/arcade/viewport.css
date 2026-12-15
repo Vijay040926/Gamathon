@@ -1,0 +1,114 @@
+@media screen {
+.wardRoot,.wardRoot .cityBackdrop,.wardRoot main.storm,.wardRoot .stormReview,.wardRoot .stormReview .duel{position:fixed;inset:0;overflow:hidden;width:100dvw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0}
+.wardRoot{isolation:isolate;background:#061426}
+.cityBackdrop{z-index:-2}
+.wardRoot>.cover{background:linear-gradient(90deg,#03101afc,#08182577)}
+.wardRoot>.stormScrim{background:#02091199}
+.wardRoot>.signed{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;box-shadow:0 0 0 100vmax #02081799}
+.wardRoot .resultPanel,.wardRoot>.signed{width:min(92vw,720px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:clamp(14px,3vw,32px);border-radius:18px}
+.wardRoot button{white-space:nowrap;min-height:40px}
+.wardRoot .pinned{display:flex;gap:6px;justify-content:center;position:sticky;bottom:0;z-index:3;padding:8px 0;background:#091828;border-top:1px solid #244658}
+.wardRoot .pinned button{width:auto;margin:0;font-size:13px;padding:6px 10px}
+.wardRoot .stormReview .duel{background:#051321;box-shadow:none}
+.stormReview .ratePill,.stormReview .liveTelemetry,.reviewDrawer,.stormReview .controls.replayBar{position:fixed;z-index:5;box-shadow:0 8px 28px #0005,inset 0 1px #fff2;background:#06182bee;border:1px solid #8deaff40;color:#e0f7ff;border-radius:15px;font:600 13px system-ui}
+.stormReview .ratePill{--half:90px;top:64px;transform:translateX(-50%);width:172px;text-align:center;padding:9px 2px;pointer-events:none;font-variant-numeric:tabular-nums}
+.ratePill b{display:block;color:#98ffe4;margin-bottom:4px}.ratePill span{display:inline-block;margin-inline:3px;font-size:12px}
+.stormReview .liveTelemetry{right:12px;top:8px;padding:10px;z-index:7}
+.stormReview .liveTelemetry>div{position:absolute;right:0;background:#071a2d;padding:16px;width:215px}
+.reviewDrawer{right:12px;top:142px;max-width:min(320px,92vw);max-height:52vh;overflow:auto;padding:0 12px}
+.reviewDrawer summary{cursor:pointer;line-height:40px}
+.reviewDrawer .shiftStats{display:grid;grid-template-columns:1fr 1fr;text-align:left;padding:8px;gap:12px}
+.reviewDrawer .mapKey{display:grid;gap:6px}
+.stormReview .controls.replayBar{inset:auto auto max(12px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);display:flex;flex-flow:row nowrap;align-items:center;width:min(96vw,840px);padding:6px;gap:5px;box-sizing:border-box}
+.replayBar input{flex:1;min-width:0;width:0;height:40px;accent-color:#67f4d7}
+.stormReview .replayBar button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;flex:none;color:#d6fcff;background:#15344d;border:1px solid #447088;border-radius:10px;padding:8px}
+.wardRoot .wipeGrip{width:calc(100% + 42px);left:-21px}
+@media(max-width:699px){
+.stormReview .replayBar button span{display:none}
+.stormReview .ratePill{--half:24vw;width:45vw;font-size:12px}
+.wardRoot .pinned button{padding:5px;font-size:12px}
+.wardRoot .ledger section>div{grid-template-columns:minmax(0,1fr) 52px 48px;font-size:12px}
+.wardRoot .shifts button{font-size:12px}
+.wardRoot .abilityDock button{white-space:normal}
+}
+}
+@media print{.cityBackdrop,.pinned{display:none}}
+
+@media screen{
+.wardRoot .stormReview .controls.replayBar button{width:auto;height:40px;min-width:40px;letter-spacing:0}
+.wardRoot .replayBar input[type=range]{height:40px;margin:0;background:linear-gradient(#4a6175,#4a6175) center/100% 4px no-repeat}
+.wardRoot .stormReview input.wipeGrip{height:100%;margin:0;background:transparent}
+.wardRoot .stormReview input.wipeGrip::-webkit-slider-thumb{width:42px;height:48px;border:2px solid #eefeff;box-shadow:0 4px 10px #0008;border-radius:14px;background:linear-gradient(90deg,#122b3d 30%,#adffff 30% 36%,#122b3d 36% 47%,#adffff 47% 53%,#122b3d 53% 64%,#adffff 64% 70%,#122b3d 70%)}
+.stormReview .ratePill{font-variant-numeric:tabular-nums;letter-spacing:0}
+.stormReview .ratePill span{margin-inline:2px}
+.wardRoot .storm.arcade.glass .subtitles{display:block}
+@media(min-width:700px){.stormReview .ratePill{width:208px;--half:110px}}
+@media(max-width:699px){
+.wardRoot .storm.arcade.glass .subtitles{max-width:94vw;font-size:12px}
+.wardRoot .stormReview .controls.replayBar button{width:40px;padding:4px}
+}
+}
+
+@media screen {
+.wardRoot .resultPanel.ledger,.wardRoot>.signed{display:flex;flex-direction:column;overflow:hidden;gap:10px}
+.wardRoot .panelScroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:10px;scrollbar-color:#567787 #08172a}
+.wardRoot .panelScroll section{text-align:left}
+.wardRoot .pinned{flex-shrink:0}
+.wardRoot .verdictTitle{display:flex;align-items:center;justify-content:space-between;gap:14px;color:#c8ebfa;font:600 15px system-ui}
+.wardRoot .verdictTitle strong{border:1px solid #49cbac;border-radius:10px;background:#06332f;color:#97ffe7;padding:6px 10px}
+.wardRoot .resultPanel:has(.verdictTitle) h2{text-align:center}
+.wardRoot .resultPanel .pinned button,.wardRoot .signed .pinned button{color:#dcefff;background:#173047;border:1px solid #3f6879}
+.wardRoot .pinned button:only-child,.wardRoot .resultPanel .pinned button:nth-child(2),.wardRoot .signed .pinned button:first-child{background:#65f4df;color:#042329;font-weight:bold}
+.wardRoot>.signed h1{margin:4px 0}
+.wardRoot .signed .panelScroll h2{margin:12px 0}
+.wardRoot .signed .panelScroll p{line-height:1.5}
+.wardRoot .signed .panelScroll section{padding-bottom:12px}
+}
+
+@media screen{
+.wardRoot .stormReview .twins{position:fixed;inset:0;width:100dvw;height:100dvh}
+.wardRoot .stormReview .twins .sideTitle{padding-top:58px}
+.wardRoot .reviewDrawer .shiftStats>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+}
+
+.wardRoot .cover .horizon{opacity:.68}
+.wardRoot .coverCopy button.savedAudit{margin:10px 0 0 10px;padding:0 14px;height:42px;font-size:12px;letter-spacing:.3px;color:#aff7ff;background:#0b2232;border:1px solid #337f91}
+.wardRoot .coverCopy button.savedAudit:hover{color:#fff;background:#194459}
+.wardRoot .coverCopy button:first-of-type{margin-top:10px}
+@media(max-width:699px){.wardRoot .coverCopy button.savedAudit{display:flex;margin-left:0}}
+
+/* Keep the recorded canvases independent of legacy tabletop sizing. */
+.wardRoot .stormReview .duel{display:block;aspect-ratio:auto}
+.wardRoot .stormReview .cityBoard{aspect-ratio:auto;min-height:0}
+.replayClock{position:fixed;left:12px;top:12px;z-index:6;padding:8px 12px;border-radius:12px;background:#06182bee;color:#cbfff6;font:700 15px ui-monospace,monospace}
+.stormReview .controls.replayBar{white-space:nowrap}
+.stormReview .reviewDrawer{top:154px}
+@media(max-width:699px){
+  .stormReview .ratePill{--half:60px;width:116px;box-sizing:border-box}
+  .stormReview .ratePill span{display:block;line-height:18px}
+  .stormReview .liveTelemetry{max-width:calc(100vw - 106px);box-sizing:border-box}
+  .stormReview .liveTelemetry summary{line-height:16px}
+}
+
+@media screen{
+  .wardRoot .resultPanel:has(.verdictTitle),.wardRoot .resultPanel.ledger,.wardRoot>.signed{
+    max-width:min(92vw,720px);width:min(92vw,720px)
+  }
+}
+
+.wardRoot>.signed .auditHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:clamp(16px,2vw,21px)}
+.auditHeading b{color:#73f4df;border:1px solid #447675;border-radius:6px;padding:.25em .55em;font:700 14px monospace}
+.wardRoot>.signed .panelScroll section{border-top:1px solid #365161;margin-top:16px;overflow-wrap:anywhere}
+.wardRoot>.signed .panelScroll{touch-action:pan-y;overflow-wrap:anywhere}
+.wardRoot>.signed .shiftStats{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));font-size:13px}
+.wardRoot>.signed input{max-width:100%;box-sizing:border-box}
+@media(max-width:520px){
+ .wardRoot>.signed h1{font-size:21px}
+ .wardRoot>.signed .pinned{flex-wrap:wrap}
+ .wardRoot>.signed .panelScroll{font-size:14px}
+}
+@media print{
+ .wardRoot>.signed .panelScroll{overflow:visible;max-height:none}
+ .wardRoot>.signed .panelScroll section{break-inside:avoid}
+ .auditHeading b{color:black}
+}

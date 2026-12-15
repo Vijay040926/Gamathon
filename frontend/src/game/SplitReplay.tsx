@@ -1,10 +1,11 @@
 import {ReplayWipe} from '../arcade/ReplayWipe'
-import {FEATURES} from '../arcade/config'
+import {countText} from '../arcade/summaryText'
+import {FEATURES,HZ} from '../arcade/config'
 import {Telemetry} from './Live'
 import Summary from '../arcade/Summary'
 import Board from '../arcade/Board'
 import type {Session} from '../arcade/session'
-import {Recording} from '../arcade/recording'
+import {liveRate,Recording} from '../arcade/recording'
 import type {compare} from '../arcade/report'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play, SkipForward } from 'lucide-react'
@@ -103,19 +104,19 @@ export function ArcadeReplay({game,comparison,finish}:{game:Session;comparison:R
     return ()=>{clearInterval(timer);window.removeEventListener('keydown',key)}
   },[clock,finish])
   return <main className="stormReview"><section className="tabletop duel">
-    <div className="mapHead"><h2>Ghost replay</h2><span>Seed {comparison.report.seed} · {comparison.report.overrides} overrides · Hijacks {comparison.report.countered} countered / {comparison.report.suffered} suffered</span></div>
     <Telemetry baseline audit={game.audit} pulse={0} online={game.online} fps={game.fps} fallback="Telemetry unavailable (offline fallback)"/>
     {FEATURES.visual.replaySlider&&game.tier>0?<ReplayWipe game={game} clock={clock} tick={tick}/>:<div className="twins">{clock.sides.map((v,i)=><div className="half" key={i}>
       <div className="sideTitle"><b>{i?'Your dispatch':'SUTRA-9 alone'}</b>
-        {comparison.report.districts.map(d=><span key={d.zone}>{d.zone==='tech'?'Tech':'Ward 14'} {(i?d.player:d.ai).toFixed(1)}%</span>)}</div>
+        {comparison.report.districts.map(d=><span key={d.zone}>{d.zone==='tech'?'Tech':'Ward 14'} {liveRate(v,d.zone,tick,tick===clock.duration)?.toFixed(1).concat('%')??'--'}</span>)}</div>
       <div className="cityBoard"><Board view={v} audit={game.initial}/></div>
     </div>)}</div>}
-    <div className="controls"><button onClick={()=>{clock.toggle();setPaused(clock.paused)}}>{paused?'Play':'Pause'}</button>
+    <time className="replayClock">{Math.floor(tick/HZ/60)}:{String(Math.floor(tick/HZ)%60).padStart(2,'0')}</time>
+    <div className="controls replayBar"><button aria-label={paused?'Play':'Pause'} onClick={()=>{clock.toggle();setPaused(clock.paused)}}>{paused?<Play size={16}/>:<Pause size={16}/>}<span>{paused?'Play':'Pause'}</span></button>
       <input type="range" min={0} max={clock.duration} value={tick} aria-label="Replay progress" onChange={e=>{clock.seek(+e.target.value);seek(clock.tick);setPaused(true)}}/>
       <button onClick={()=>{clock.setSpeed(speed===1?2:1);setSpeed(clock.speed)}}>{speed}x</button>
-      <button onClick={()=>{clock.setFlight(flying?-1:performance.now());fly(!flying)}}>{flying?'Skip flight':'Camera fly-over'}</button>
-      <button onClick={finish}>Skip to results</button></div>
-    <Summary stats={comparison.report.stats}/>
-    <div className="mapKey">{comparison.report.districts.map(d=><span key={d.zone}>{d.zone==='tech'?'Tech Corridor':'Ward 14'} {d.player>=d.ai?'+':''}{(d.player-d.ai).toFixed(1)} points</span>)}</div>
+      <button aria-label={flying?'Skip flight':'Camera fly-over'} onClick={()=>{clock.setFlight(flying?-1:performance.now());fly(!flying)}}>&#9992;<span>{flying?'Skip flight':'Camera fly-over'}</span></button>
+      <button aria-label="Skip to results" onClick={finish}><SkipForward size={16}/><span>Skip to results</span></button></div>
+    <details className="reviewDrawer"><summary>Details</summary><Summary stats={comparison.report.stats}/>
+    <div className="mapKey">{comparison.report.districts.map(d=><span key={d.zone}>{d.zone==='tech'?'Tech Corridor':'Ward 14'} {d.player>=d.ai?'+':''}{countText(+(d.player-d.ai).toFixed(1),'point')}</span>)}</div></details>
   </section></main>
 }

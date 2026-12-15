@@ -111,8 +111,7 @@ function vehicleSprite(blue:boolean) {
   c.fillStyle='#fc264d'
   c.fillRect(-17,-3,16,6);c.fillRect(-12,-8,6,16)
   for(let i=0;i<2;i++){
-    c.shadowColor=c.fillStyle=i?'#008cff':'#ff1636'
-    c.shadowBlur=Boolean(i)===blue?27:0
+    c.fillStyle=i?'#008cff':'#ff1636'
     c.fillRect(2,i?0:-13,7,13)
     if(Boolean(i)===blue) c.fillRect(2,i?1:-16,7,15)
   }

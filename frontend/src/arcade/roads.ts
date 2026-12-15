@@ -5,11 +5,26 @@ export const y=(cell:number)=>cell>>7
 export const zone=(cell:number)=>x(cell)<64?'tech':'ward14'
 export const value=(grid:Grid,c:number)=>grid[y(c)>>2][x(c)>>2]
 export const distance=(a:number,b:number)=>Math.abs(x(a)-x(b))+Math.abs(y(a)-y(b))
-export type Route={path:number[];cost:number}
+export type Route={path:number[];cost:number;clear?:number}
+// Copy on topology changes to preserve already-recorded replay frames.
+class Closures extends Set<number>{
+  #version=0
+  get version(){return this.#version}
+  add(p:number){if(!this.has(p))this.#version++;return super.add(p)}
+  delete(p:number){const ok=super.delete(p);if(ok)this.#version++;return ok}
+  clear(){if(this.size)this.#version++;super.clear()}
+  copy(){
+    const next=new Closures()
+    for(const p of this)next.add(p)
+    next.#version=this.#version
+    return next
+  }
+}
 export class Roads{
   cells:number[]=[]
   hospitals:number[]=[]
-  closed=new Set<number>()
+  closed=new Closures()
+  get closedSetVersion(){return this.closed.version}
   wet=new Set<number>()
   cache=new Map<number,Route>()
   constructor(city:City){
@@ -41,17 +56,37 @@ export class Roads{
     return false
   }
   tree=-1
+  setTree(p:number){
+    if(p===this.tree)return
+    this.closed=this.closed.copy()
+    this.closed.delete(this.tree)
+    this.tree=p
+    if(p>=0)this.closed.add(p)
+    this.cache.clear()
+  }
+  crossing(a:number,b:number){
+    if(a<0||b<0)return -1
+    const dx=x(b)-x(a),dy=y(b)-y(a),steps=Math.max(Math.abs(dx),Math.abs(dy))
+    for(let i=1;i<=steps;i++){
+      const p=Math.round(y(a)+i*dy/steps)*128+Math.round(x(a)+i*dx/steps)
+      if(this.closed.has(p))return p
+    }
+    return -1
+  }
   wire=-1
   helper=-1
   weight(c:number){return (c===this.wire?ROAD.wireCost:1)*(c===this.helper?1:this.wet.has(c)?1/FLOOD_FACTOR:1)}
   route(start:number,end:number):Route{
-    const direct=this.search(start,end,false)
-    if(this.tree<0||!direct.path.includes(this.tree))return direct
+    if(this.closed.has(end))return {path:[],cost:Infinity}
     const around=this.search(start,end,true)
-    return around.cost<direct.cost*ROAD.detour?around:direct
+    if(this.tree<0)return around
+    // The hypothetical cleared road is only a cost estimate. Never route into the tree.
+    const cleared=this.search(start,end,false),at=cleared.path.indexOf(this.tree)
+    if(at<=0||around.cost<cleared.cost*ROAD.detour)return around
+    return {path:cleared.path.slice(0,at),cost:cleared.cost,clear:this.tree}
   }
   private search(start:number,end:number,avoid:boolean):Route{
-    const key=start*16384+end+(avoid?16384**2:0)
+    const key=start*16384+end+16384**2*(2*this.closedSetVersion+Number(avoid))
     const hit=this.cache.get(key)
     if(hit)return hit
     const cost=new Map([[start,0]]),prev=new Map<number,number>()
@@ -91,7 +126,7 @@ export class Roads{
         return result
       }
       for(const n of [c-1,c+1,c-128,c+128]){
-        if((avoid&&n===this.tree)||!this.mask[n]||distance(n,c)!==1||this.closed.has(n))continue
+        if(!this.mask[n]||distance(n,c)!==1||(this.closed.has(n)&&(avoid||n!==this.tree)))continue
         const g=cost.get(c)!+this.weight(n)
         if(g>=(cost.get(n)??Infinity))continue
         cost.set(n,g);prev.set(n,c)

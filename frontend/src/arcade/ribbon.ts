@@ -7,6 +7,7 @@ export function ribbon(c:Brush,s:Sim,sx:(p:number)=>number,sy:(p:number)=>number
   let last:number[]|undefined,seconds=0
   const xy:number[]=[]
   return (path:number[],u:Unit,t:number,color:string,bad:boolean,dim:boolean,still:boolean)=>{
+    if(!path.length)return Infinity
     if(last!==path){
       last=path;xy.length=0
       let cost=0,carry=0,a=sx(path[0]),b=sy(path[0])
@@ -27,7 +28,6 @@ export function ribbon(c:Brush,s:Sim,sx:(p:number)=>number,sy:(p:number)=>number
       xy.push(a,b)
       seconds=cost/(tuning(s.config.shift).speed*(u.green>s.tick?POWER.speed:1))
     }
-    if(!path.length)return Infinity
     c.save();c.lineJoin='round';c.strokeStyle=color
     if(bad)c.setLineDash([6,6])
     c.beginPath()
@@ -36,9 +36,9 @@ export function ribbon(c:Brush,s:Sim,sx:(p:number)=>number,sy:(p:number)=>number
       c.globalCompositeOperation='lighter';c.globalAlpha=dim?.09:.16;c.lineWidth=10;c.stroke()
     }
     c.globalAlpha=dim?.62:1;c.lineWidth=2;c.stroke()
-    if(FEATURES.visual.ribbon&&!bad&&!still){
+    if(FEATURES.visual.ribbon&&!bad){
       c.beginPath()
-      for(let i=2+2*(Math.floor(t*16)%9);i<xy.length;i+=18){
+      for(let i=2+2*(Math.floor(still?0:t*16)%9);i<xy.length;i+=18){
         const a=xy[i],b=xy[i+1],dx=a-xy[i-2],dy=b-xy[i-1]
         c.moveTo(a-dx-dy,b-dy+dx);c.lineTo(a,b);c.lineTo(a-dx+dy,b-dy-dx)
       }

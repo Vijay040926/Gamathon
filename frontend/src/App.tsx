@@ -63,7 +63,7 @@ function Scorecard({pair}:{pair:Results}) {
 
 export default function App() {
   const path=location.pathname.replace(/\/$/,'')
-  if(path==='/dev/visual')return <VisualLab/>
+  if(path==='/dev/render3d'||path==='/dev/visual')return <VisualLab/>
   if(path==='/dev/balance')return <BalancePage/>
   if(import.meta.env.DEV&&path==='/dev/sweep')return <SweepPage/>
   return path==='/dev/sliders'||path==='/dev/renderer'?<Debug/>:<Arcade lab={<Debug/>}/>
